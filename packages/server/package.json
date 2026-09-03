@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@kitsuneos/core": "workspace:*",
+    "@kitsuneos/graphql": "workspace:*",
     "@kitsuneos/mcp": "workspace:*"
   },
   "devDependencies": {
