@@ -149,6 +149,8 @@ export function WebhooksPanel() {
       }
       if (selectedId === endpointId) setSelectedId(null);
       await reload();
+    } catch {
+      setError('Could not delete webhook');
     } finally {
       setBusy(false);
     }
@@ -159,7 +161,7 @@ export function WebhooksPanel() {
       <div className="space-y-2">
         <h2 className="text-lg font-medium">Webhooks</h2>
         <p className="text-sm text-muted-foreground">
-          Outbound HTTPS notifications when change sets apply. Verify{' '}
+          Outbound HTTPS notifications when change requests are applied. Verify{' '}
           <code className="text-xs">x-kitsune-signature</code> with the secret
           shown once at create time — secrets are never listed again.
         </p>
@@ -204,7 +206,7 @@ export function WebhooksPanel() {
             <Label htmlFor="webhook-url">URL</Label>
             <Input
               id="webhook-url"
-              className="w-80"
+              className="w-full sm:w-80"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
               placeholder="https://example.com/hooks/kitsune"

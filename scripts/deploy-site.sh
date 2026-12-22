@@ -42,7 +42,7 @@ if ! pulumi up --yes -s "$STACK"; then
     echo "If the error is CloudFront AccessDenied / account must be verified:" >&2
     echo "  1. Open https://console.aws.amazon.com/support/home#/" >&2
     echo "  2. Create a case: Account and billing → Service limit / CloudFront" >&2
-    echo "  3. Ask AWS to verify account ${AWS_ACCOUNT_ID:-244546635833} for CloudFront CreateDistribution" >&2
+    echo "  3. Ask AWS to verify account ${AWS_ACCOUNT_ID:-<your-account-id>} for CloudFront CreateDistribution" >&2
     echo "  4. Or re-run without CDN: SITE_CDN=0 ./scripts/deploy-site.sh" >&2
     pulumi config set kitsuneos:deploySiteCdn false -s "$STACK" || true
   fi

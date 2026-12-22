@@ -31,6 +31,13 @@ export async function GET(request: Request) {
     const nodes: Array<{ id: string; collection: string; label: string }> = [];
     const edges: Array<{ from: string; to: string; field: string }> = [];
     const seen = new Set<string>();
+    const typedEdgeKeys = new Set<string>();
+    function pushEdge(from: string, to: string, field: string) {
+      const k = `${from}->${to}:${field}`;
+      if (typedEdgeKeys.has(k)) return;
+      typedEdgeKeys.add(k);
+      edges.push({ from, to, field });
+    }
 
     async function addRecord(
       collection: string,
@@ -63,12 +70,12 @@ export async function GET(request: Request) {
       );
       for (const edge of related.outgoing) {
         const targetKey = `${edge.collection}:${edge.recordId}`;
-        edges.push({ from: key, to: targetKey, field: edge.field });
+        pushEdge(key, targetKey, edge.field);
         await addRecord(edge.collection, edge.recordId, remaining - 1);
       }
       for (const edge of related.incoming) {
         const sourceKey = `${edge.collection}:${edge.recordId}`;
-        edges.push({ from: sourceKey, to: key, field: edge.field });
+        pushEdge(sourceKey, key, edge.field);
         await addRecord(edge.collection, edge.recordId, remaining - 1);
       }
     }
@@ -93,7 +100,7 @@ export async function GET(request: Request) {
       ctx.workspaceId,
       ctx.principalId,
     );
-    const edgeKeys = new Set(edges.map((e) => `${e.from}->${e.to}:${e.field}`));
+    const edgeKeys = typedEdgeKeys;
     for (const wiki of wikiEdges) {
       const fromKey = `${wiki.fromCollection}:${wiki.fromRecordId}`;
       const toKey = `${wiki.toCollection}:${wiki.toRecordId}`;

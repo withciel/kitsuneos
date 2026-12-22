@@ -14,6 +14,12 @@ import type { CredentialContext } from './resolve-credential.js';
 const ACCESS_TOKEN_TTL_SECONDS = 60 * 60;
 const AUTH_CODE_TTL_SECONDS = 10 * 60;
 const PENDING_CONSENT_TTL_SECONDS = 10 * 60;
+const DANGEROUS_REDIRECT_SCHEMES = new Set([
+  'javascript:',
+  'data:',
+  'file:',
+  'vbscript:',
+]);
 
 /** Optional overrides for tests (clock + HMAC secret). */
 export interface McpOAuthDeps {
@@ -240,8 +246,39 @@ export async function registerMcpOAuthClient(
     return { error: 'invalid_redirect_uri', status: 400 };
   }
 
+  for (const uri of redirectUris) {
+    let parsed: URL;
+    try {
+      parsed = new URL(uri);
+    } catch {
+      return { error: 'invalid_redirect_uri', status: 400 };
+    }
+    if (parsed.hash) {
+      return { error: 'invalid_redirect_uri', status: 400 };
+    }
+    // RFC 8252: native apps use private-use custom schemes (cursor://, vscode://).
+    const loopback =
+      parsed.hostname === 'localhost' ||
+      /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(parsed.hostname) ||
+      parsed.hostname === '[::1]';
+    let schemeOk: boolean;
+    if (parsed.protocol === 'https:') {
+      schemeOk = true;
+    } else if (parsed.protocol === 'http:') {
+      schemeOk = loopback;
+    } else {
+      schemeOk = !DANGEROUS_REDIRECT_SCHEMES.has(parsed.protocol.toLowerCase());
+    }
+    if (!schemeOk) {
+      return { error: 'invalid_redirect_uri', status: 400 };
+    }
+  }
+
   const clientId = `mcp_cli_${crypto.randomUUID().replace(/-/g, '')}`;
   const authMethod = input.token_endpoint_auth_method ?? 'none';
+  if (authMethod !== 'none' && authMethod !== 'client_secret_post') {
+    return { error: 'invalid_client_metadata', status: 400 };
+  }
   const clientSecret = authMethod === 'none' ? null : newClientSecret();
   const clientName =
     typeof input.client_name === 'string' && input.client_name.trim()

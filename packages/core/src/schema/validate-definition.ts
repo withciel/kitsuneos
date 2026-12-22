@@ -7,7 +7,9 @@ const MAX_FIELDS = 50;
 const RESERVED_NAMES = new Set(['id', ...SYSTEM_COLUMNS]);
 
 function isReservedRevName(name: string): boolean {
-  return name.endsWith('__rev') || RESERVED_NAMES.has(name);
+  return (
+    name.endsWith('__rev') || name.endsWith('__emb') || RESERVED_NAMES.has(name)
+  );
 }
 
 export function assertIdentifier(name: string, label: string): void {

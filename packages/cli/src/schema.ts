@@ -50,11 +50,32 @@ export async function schemaDiff(
 export async function schemaPush(
   engine: KitsuneEngine,
   cwd = process.cwd(),
+  options: { allowDrop?: boolean } = {},
 ): Promise<void> {
   const file = loadSchemaFile(cwd);
   const { workspaceId, principalId } = resolveCliWorkspace();
   const live = await engine.describeSchema(workspaceId, principalId);
   const liveNames = new Set(live.collections.map((c) => c.name));
+  const drops: Array<{ collection: string; field: string }> = [];
+  for (const collection of file.collections) {
+    const existing = live.collections.find((c) => c.name === collection.name);
+    for (const liveField of existing?.fields ?? []) {
+      if (!collection.fields.some((f) => f.name === liveField.name)) {
+        drops.push({ collection: collection.name, field: liveField.name });
+      }
+    }
+  }
+  if (drops.length > 0 && !options.allowDrop) {
+    console.error(
+      'schema push would drop fields (and mark dependent pending change sets stale):',
+    );
+    for (const drop of drops) {
+      console.error(`  - ${drop.collection}.${drop.field}`);
+    }
+    console.error('Re-run with --allow-drop to apply these drops.');
+    process.exitCode = 1;
+    return;
+  }
 
   for (const collection of file.collections) {
     if (!liveNames.has(collection.name)) {
@@ -91,6 +112,11 @@ export async function schemaPush(
             fieldName: liveField.name,
           },
         );
+        if (preview.incompatibleChangeSetIds.length > 0) {
+          console.log(
+            `marking stale: ${preview.incompatibleChangeSetIds.join(', ')}`,
+          );
+        }
         await engine.applySchemaChange(workspaceId, principalId, {
           collection: collection.name,
           op: 'dropField',
@@ -121,10 +147,14 @@ export async function schemaCommand(args: string[]): Promise<void> {
       return;
     }
     if (sub === 'push') {
-      await schemaPush(engine);
+      await schemaPush(engine, process.cwd(), {
+        allowDrop: args.includes('--allow-drop'),
+      });
       return;
     }
-    console.log('Usage: kitsuneos schema diff | kitsuneos schema push');
+    console.error(
+      'Usage: kitsuneos schema diff | kitsuneos schema push [--allow-drop]',
+    );
     process.exitCode = 1;
   } finally {
     await engine.close();

@@ -8,6 +8,7 @@ import {
   ensureRolesAndDatabase,
   ensureVectorExtension,
   OWNER_URL,
+  redactUrl,
   requirePostgres,
 } from './postgres.js';
 
@@ -99,8 +100,8 @@ Connect an agent as "assistant" by pasting this into your MCP client config
       "env": {
         "KITSUNE_WORKSPACE_ID": "${DEMO.workspaceId}",
         "KITSUNE_PRINCIPAL_ID": "${DEMO.assistantId}",
-        "KITSUNE_APP_URL": "${APP_URL}",
-        "KITSUNE_OWNER_URL": "${OWNER_URL}"
+        "KITSUNE_APP_URL": "${redactUrl(APP_URL)}",
+        "KITSUNE_OWNER_URL": "${redactUrl(OWNER_URL)}"
       }
     }
   }

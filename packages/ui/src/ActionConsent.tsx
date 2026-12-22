@@ -94,7 +94,7 @@ export function ActionConsent({
       <h2 id={`${listId}-heading`}>Review proposed changes</h2>
       {intent ? <p className="k-action-consent__intent">{intent}</p> : null}
       <p className="k-action-consent__systems">
-        Collections: {systems.join(', ')} · Scope: {scope}
+        Databases: {systems.join(', ')} · Scope: {scope}
       </p>
       <p id={`${listId}-count`} className="k-action-consent__systems">
         {actions.length} operation{actions.length === 1 ? '' : 's'} listed
@@ -132,6 +132,7 @@ export function ActionConsent({
                     ? 'k-action-consent__approve k-action-consent__choice--active'
                     : 'k-action-consent__approve'
                 }
+                aria-pressed={decisions[action.id] === 'approved'}
                 onClick={() =>
                   setDecisions((current) => ({
                     ...current,
@@ -148,6 +149,7 @@ export function ActionConsent({
                     ? 'k-action-consent__decline k-action-consent__choice--active'
                     : 'k-action-consent__decline'
                 }
+                aria-pressed={decisions[action.id] === 'rejected'}
                 onClick={() =>
                   setDecisions((current) => ({
                     ...current,
@@ -168,7 +170,7 @@ export function ActionConsent({
           className="k-action-consent__decline"
           onClick={onDecline}
         >
-          Decline all
+          Reject all
         </button>
         <button
           type="button"
@@ -184,7 +186,7 @@ export function ActionConsent({
           disabled={!allDecided}
           onClick={() => onSubmit({ decisions: collect(), apply: true })}
         >
-          Apply decided operations
+          Apply all
         </button>
       </div>
     </section>

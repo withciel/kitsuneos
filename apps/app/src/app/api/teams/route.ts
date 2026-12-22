@@ -2,6 +2,7 @@
 
 import { NextResponse } from 'next/server';
 import { engine } from '@/lib/engine';
+import { jsonError } from '@/lib/http-error';
 import {
   requireWorkspace,
   requireWorkspaceAdmin,
@@ -31,13 +32,7 @@ export async function GET() {
       })),
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const status = message.includes('Unauthorized')
-      ? 401
-      : message.includes('Only workspace admins')
-        ? 403
-        : 400;
-    return NextResponse.json({ error: message }, { status });
+    return jsonError(error);
   }
 }
 
@@ -97,8 +92,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const status = message.includes('Unauthorized') ? 401 : 400;
-    return NextResponse.json({ error: message }, { status });
+    return jsonError(error);
   }
 }

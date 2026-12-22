@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { realpathSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { exportWorkspace } from './export.js';
 import { history } from './history.js';
 import { ingestCommand } from './ingest.js';
@@ -9,15 +11,35 @@ import { review } from './review.js';
 import { schemaCommand } from './schema.js';
 import { lsCommand, readCommand } from './vfs.js';
 
+const HELP = `KitsuneOS CLI
+
+  pnpm quickstart                          set up Postgres, migrate, seed the demo workspace
+  kitsuneos init [--force]                 write kitsune.schema.json and .env.example (skips existing files)
+  kitsuneos schema diff | push [--allow-drop]   compare, or apply kitsune.schema.json (drops need --allow-drop)
+  kitsuneos query --collection NAME        run an engine query as JSON
+  kitsuneos ls [path]                      list virtual filesystem path (grant-filtered)
+  kitsuneos read <path> [--json]           read a virtual field file
+  kitsuneos ingest --source … --path …     import markdown/CSV/JSON into a collection
+  kitsuneos changesets                     alias of review (list open change sets)
+  pnpm review [change-set-id] [...]        list, review and apply pending change sets
+  pnpm history <collection> <id>           show attributed revision history
+  kitsuneos export                         dump grant-filtered schema and rows
+`;
+
 const [command, ...args] = process.argv.slice(2);
 
 async function main(): Promise<void> {
   switch (command) {
+    case 'help':
+    case '--help':
+    case '-h':
+      console.log(HELP);
+      return;
     case 'quickstart':
       await quickstart();
       return;
     case 'init':
-      init();
+      init(process.cwd(), args.includes('--force'));
       return;
     case 'schema':
       await schemaCommand(args);
@@ -45,25 +67,22 @@ async function main(): Promise<void> {
       await exportWorkspace();
       return;
     default:
-      console.log(`KitsuneOS CLI
-
-  kitsuneos quickstart                     set up Postgres, migrate, seed the demo workspace
-  kitsuneos init                           write kitsune.schema.json and .env.example
-  kitsuneos schema diff | push             compare or apply kitsune.schema.json
-  kitsuneos query --collection NAME        run an engine query as JSON
-  kitsuneos ls [path]                      list virtual filesystem path (grant-filtered)
-  kitsuneos read <path> [--json]           read a virtual field file
-  kitsuneos ingest --source … --path …     import markdown/CSV/JSON into a collection
-  kitsuneos changesets                     list and review open change sets
-  kitsuneos review [change-set-id] [...]   review and apply pending change sets
-  kitsuneos history <collection> <id>      show attributed revision history
-  kitsuneos export                         dump grant-filtered schema and rows
-`);
-      process.exitCode = command ? 1 : 0;
+      if (command === undefined) {
+        console.log(HELP);
+        return;
+      }
+      console.error(`Unknown command: ${command}`);
+      console.error(HELP);
+      process.exitCode = 1;
   }
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
+}

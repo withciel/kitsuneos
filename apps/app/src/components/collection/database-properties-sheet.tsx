@@ -62,7 +62,7 @@ async function mutateSchema(payload: Record<string, unknown>) {
   ) {
     const ids = body.preview.incompatibleChangeSetIds;
     const ok = window.confirm(
-      `This change will mark ${ids.length} open change set(s) as stale. Continue?`,
+      `This change will mark ${ids.length} open change request(s) as stale. Continue?`,
     );
     if (!ok) throw new Error('Cancelled');
     return mutateSchema({ ...payload, confirmStaleIds: ids });

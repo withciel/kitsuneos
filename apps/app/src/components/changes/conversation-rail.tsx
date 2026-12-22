@@ -128,6 +128,7 @@ export function ConversationRail({
       <div className="space-y-2 border-t border-border p-3">
         <Textarea
           placeholder="Leave a comment"
+          aria-label="Leave a comment"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={3}

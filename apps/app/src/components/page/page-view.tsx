@@ -317,6 +317,16 @@ export function PageView({
     };
   }, [collection, pageId]);
 
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
   function setDraftField(name: string, value: string) {
     setDraft((prev) => ({ ...prev, [name]: value }));
     setDirty(true);
@@ -730,7 +740,6 @@ export function PageView({
                     <p className="font-medium">Revision {revision.revision}</p>
                     <p className="text-muted-foreground">
                       {formatWhen(revision.validFrom)}
-                      {revision.principalId ? ` · ${revision.principalId}` : ''}
                     </p>
                     {revision.changedFields.length > 0 ? (
                       <p className="mt-1 text-muted-foreground">

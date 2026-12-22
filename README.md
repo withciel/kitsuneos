@@ -37,7 +37,7 @@ Details: [apps/app/README.md](apps/app/README.md).
 
 ### MCP (agents)
 
-You need **PostgreSQL running locally** and **Node 20+** with `pnpm`. Developed and tested against
+You need **PostgreSQL running locally** with the **pgvector** extension available (the quickstart creates it; use the `pgvector/pgvector:pg16` image or install pgvector on the host) and **Node 20+** with `pnpm`. Developed and tested against
 PostgreSQL 16; 14 and 15 are expected to work but are untested.
 
 ```bash
@@ -79,7 +79,7 @@ above connects your agent **as the assistant**. The human opens the same workspa
 
 ---
 
-## The worked example (Face-2 acceptance)
+## The worked example (acceptance walkthrough)
 
 This walkthrough is the **warehouse-framed** wedge demo: one PostgreSQL database per workspace,
 collections as real tables in a workspace schema, and agent-visible prose indexed in sibling
@@ -106,9 +106,6 @@ not wait in **Changes**. History still records it under the human **owner** prin
 
 ### 2. What the limited agent can see
 
-Ask the agent to call `describe_schema` (or start with a task that requires it). It gets back only
-what its grant allows:
-
 The agent calls `describe_schema` and gets back only what its grant allows:
 
 ```json
@@ -118,9 +115,9 @@ The agent calls `describe_schema` and gets back only what its grant allows:
       "name": "opportunities",
       "capability": "propose",
       "fields": [
-        { "name": "name",      "type": "text",  "readable": true, "writable": true },
-        { "name": "next_step", "type": "prose", "readable": true, "writable": true },
-        { "name": "stage",     "type": "enum",  "readable": true, "writable": true }
+        { "name": "name",      "type": "text",  "readable": true, "writable": false, "proposable": true },
+        { "name": "next_step", "type": "prose", "readable": true, "writable": false, "proposable": true },
+        { "name": "stage",     "type": "enum",  "readable": true, "writable": false, "proposable": true }
       ]
     }
   ]
@@ -130,6 +127,8 @@ The agent calls `describe_schema` and gets back only what its grant allows:
 `accounts` and `contacts` are absent because the assistant has no grant on them. `amount` is absent
 because it is outside the field mask. The agent is not told these exist and are forbidden; from
 where it sits, they are not there at all. The human still sees those collections in the sidebar.
+
+Because the grant is `propose`, each field is `writable: false` and `proposable: true`: the agent can suggest changes through a change set but cannot write directly.
 
 ### 3. Propose allowed fields → Changes
 
@@ -265,12 +264,17 @@ both in one SQL path (`packages/core/src/search/search.ts`; tests in
 CLI beyond the demo path (`KITSUNE_WORKSPACE_ID` / `KITSUNE_PRINCIPAL_ID`, demo ids remain the
 default):
 
+Run these from the repo root after `pnpm build`, as `node packages/cli/dist/index.js <command>` (the `kitsuneos` binary is not on your PATH). Do not use `pnpm --filter … exec` for these: it changes into `packages/cli`, so `init` and `schema` would read and write there. Pass absolute paths to `ingest --path`.
+
 ```bash
-kitsuneos init                 # kitsune.schema.json + .env.example
-kitsuneos schema diff | push   # add/drop fields (admin)
-kitsuneos query --collection opportunities
-kitsuneos changesets           # alias of review list
-kitsuneos export               # grant-filtered schema + rows
+node packages/cli/dist/index.js init                 # kitsune.schema.json + .env.example
+node packages/cli/dist/index.js schema diff | push   # add/drop fields (admin)
+node packages/cli/dist/index.js query --collection opportunities
+node packages/cli/dist/index.js ls [path]            # list the grant-filtered virtual filesystem
+node packages/cli/dist/index.js read <path> [--json] # read a virtual field file
+node packages/cli/dist/index.js ingest --source cms|crm|kb|tickets --path <file-or-dir> --collection NAME
+node packages/cli/dist/index.js changesets           # alias of review list
+node packages/cli/dist/index.js export               # grant-filtered schema + rows
 ```
 
 ---
@@ -383,7 +387,7 @@ packages/core        the engine: DDL generation, grant resolution, query compile
 packages/graphql     per-request GraphQL schema + Yoga HTTP helper
 packages/codegen     collection → TypeScript client (`pnpm codegen -- --check`)
 packages/client      generated typed helpers
-packages/mcp         five MCP tools over core, plus a stdio server
+packages/mcp         MCP tools over core, plus a stdio server
 packages/cli         quickstart, init, schema, query, review, history, export
 packages/ui          ActionConsent (field-level diffs, per-op review)
 packages/acceptance  the acceptance suite and its authorization oracle
@@ -417,7 +421,7 @@ its grant should have prevented — say so in the title. Those get looked at fir
 
 
 
-## Self-host eval checklist (R17)
+## Self-host eval checklist
 
 > Eval / preview only. Production self-hosting is **not** supported in v1.
 

@@ -18,6 +18,6 @@ export interface Opportunity {
   account_id: string;
   name: string;
   amount?: number | null;
-  stage: string;
+  stage: 'prospecting' | 'negotiation' | 'closed_won' | 'closed_lost';
   next_step?: string | null;
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { engine } from '@/lib/engine';
+import { jsonError } from '@/lib/http-error';
 import { resolveRequestAuth } from '@/lib/request-auth';
 
 export async function GET(
@@ -19,9 +20,7 @@ export async function GET(
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const status = message.includes('Not found') ? 404 : 400;
-    return NextResponse.json({ error: message }, { status });
+    return jsonError(error);
   }
 }
 
@@ -43,8 +42,6 @@ export async function POST(
       headers: { 'Cache-Control': 'no-store' },
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const status = message.includes('Not found') ? 404 : 400;
-    return NextResponse.json({ error: message }, { status });
+    return jsonError(error);
   }
 }

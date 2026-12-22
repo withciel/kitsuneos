@@ -136,11 +136,11 @@ export function VaultPanel() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
           <Label htmlFor="vault-collection" className="text-xs font-medium">
-            Collection
+            Database
           </Label>
           <Select value={collection} onValueChange={setCollection}>
             <SelectTrigger id="vault-collection" className="w-48">
-              <SelectValue placeholder="Choose a collection…" />
+              <SelectValue placeholder="Choose a database…" />
             </SelectTrigger>
             <SelectContent>
               {(collections.length > 0 ? collections : [{ name: 'notes' }]).map(
@@ -180,11 +180,12 @@ export function VaultPanel() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Propose (default) lands imported records as change sets for review in{' '}
+        Propose (default) lands imported records as change requests for review
+        in{' '}
         <Link href="/changes" className="underline">
           Changes
         </Link>
-        . Direct requires write/admin on the collection and writes immediately.
+        . Direct requires write/admin on the database and writes immediately.
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -209,7 +210,7 @@ export function VaultPanel() {
             Imported <strong>{result.imported}</strong> record
             {result.imported === 1 ? '' : 's'}
             {result.changeSetIds.length > 0
-              ? `, created ${result.changeSetIds.length} change set${result.changeSetIds.length === 1 ? '' : 's'}`
+              ? `, created ${result.changeSetIds.length} change request${result.changeSetIds.length === 1 ? '' : 's'}`
               : ''}
             .
           </p>

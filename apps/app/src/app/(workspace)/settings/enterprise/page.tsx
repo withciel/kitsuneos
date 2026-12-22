@@ -102,7 +102,7 @@ export default function SettingsEnterprisePage() {
 
       <SettingsSection
         title="Audit log streaming"
-        description="Stream WorkOS security and workspace-settings events to your SIEM. Collection data-plane events stay in Kitsune."
+        description="Stream WorkOS security and workspace-settings events to your SIEM. Database record events stay in Kitsune."
       >
         <WorkOsAuditStreamingWidget />
       </SettingsSection>

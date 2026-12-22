@@ -1,5 +1,7 @@
 # KitsuneOS v1 — Plan
 
+> **Historical:** written 2026-09 as a planning record. Some file paths below were renamed, moved or never created; check the repository for current locations.
+
 **Date:** 2026-09-02
 **Target:** hosted multi-tenant service, billed, deployed at **kitsuneos.com**, built by Ciel
 **Theme:** dark, derived from the Ciel palette — tokens in [`design/kitsuneos-tokens-dark.css`](../design/kitsuneos-tokens-dark.css)
@@ -188,7 +190,7 @@ Multi-tenant with a failing isolation test is not shippable at any price.
 ### Order of work
 
 1. Gate 0a and 0b, including the injection fix and the `search_path` removal
-2. ~~MCP tool schemas~~ — **done in `v0.1.0-preview`.** All five tools now declare full JSON Schema and return denials as readable `isError` content.
+2. ~~MCP tool schemas~~ — **done in `v0.1.0-preview`.** All MCP tools now declare full JSON Schema and return denials as readable `isError` content.
 3. The four leak defenses
 4. Hosted auth (provider, magic link — do not build it) and signup provisioning, idempotent and resumable
 5. **Schema definition API.** `defineCollection` exists in core and is exposed nowhere authenticated. A customer who cannot define collections has a demo, not a database. Authenticated HTTP endpoint plus MCP tool, running as the provisioner credential, relying on the DDL generator's identifier validation. That validation becomes security-critical the moment it takes customer input — review that diff personally, and note that the sibling function `schemaNameForWorkspace` has already been shown to have no validation at all.

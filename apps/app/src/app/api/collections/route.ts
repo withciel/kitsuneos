@@ -2,6 +2,7 @@ import type { CollectionDefinition } from '@kitsuneos/core';
 import { validateCollectionDefinition } from '@kitsuneos/core';
 import { NextResponse } from 'next/server';
 import { engine } from '@/lib/engine';
+import { jsonError } from '@/lib/http-error';
 import { resolveRequestAuth } from '@/lib/request-auth';
 
 export async function POST(request: Request) {
@@ -39,7 +40,6 @@ export async function POST(request: Request) {
     );
     return NextResponse.json({ collectionId });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ error: message }, { status: 400 });
+    return jsonError(error);
   }
 }

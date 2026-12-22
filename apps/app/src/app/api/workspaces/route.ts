@@ -2,6 +2,7 @@ import { KitsuneError } from '@kitsuneos/core';
 import { createAdditionalWorkspaceForUser } from '@kitsuneos/provisioning';
 import { NextResponse } from 'next/server';
 import { engine } from '@/lib/engine';
+import { jsonError } from '@/lib/http-error';
 import { requireWorkspace } from '@/lib/require-workspace';
 
 const PRIVATE_HEADERS = { 'Cache-Control': 'no-store' };
@@ -27,13 +28,11 @@ export async function GET() {
       { headers: PRIVATE_HEADERS },
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const status =
-      error instanceof KitsuneError && error.code === 'forbidden' ? 401 : 400;
-    return NextResponse.json(
-      { error: message },
-      { status, headers: PRIVATE_HEADERS },
-    );
+    const response = jsonError(error);
+    for (const [name, value] of Object.entries(PRIVATE_HEADERS)) {
+      response.headers.set(name, value);
+    }
+    return response;
   }
 }
 
@@ -64,12 +63,10 @@ export async function POST(request: Request) {
       { status: 201, headers: PRIVATE_HEADERS },
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const status =
-      error instanceof KitsuneError && error.code === 'forbidden' ? 403 : 400;
-    return NextResponse.json(
-      { error: message },
-      { status, headers: PRIVATE_HEADERS },
-    );
+    const response = jsonError(error);
+    for (const [name, value] of Object.entries(PRIVATE_HEADERS)) {
+      response.headers.set(name, value);
+    }
+    return response;
   }
 }

@@ -24,11 +24,13 @@ isProject: false
 ---
 # Notion-like Settings (no pages/databases) Implementation Plan
 
+> **Historical:** written 2026-09 as a planning record. Some file paths below were renamed, moved or never created; check the repository for current locations.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Settings contains only workspace/account/org/integration controls — nothing about pages or databases — and database schema lives on the open database like Notion.
 
-**Architecture:** Keep Settings as workspace chrome (People, Teams, Access, Connect AI, Account). Extract schema mutate UI from [`apps/app/src/app/(workspace)/settings/schema/page.tsx`](apps/app/src/app/(workspace)/settings/schema/page.tsx) into a Properties sheet on [`apps/app/src/components/collection/collection-view.tsx`](apps/app/src/components/collection/collection-view.tsx). Create-database moves to the sidebar/home empty state. Redirects retire `/settings/schema`.
+**Architecture:** Keep Settings as workspace chrome (People, Teams, Access, Connect AI, Account). Extract schema mutate UI from [`apps/app/src/app/(workspace)/settings/schema/page.tsx`](<../../../apps/app/src/app/(workspace)/settings/schema/page.tsx>) into a Properties sheet on [`apps/app/src/components/collection/collection-view.tsx`](../../../apps/app/src/components/collection/collection-view.tsx). Create-database moves to the sidebar/home empty state. Redirects retire `/settings/schema`.
 
 **Tech Stack:** Next.js App Router (`apps/app`), existing `/api/schema` + `/api/schema/mutate`, shadcn Sheet/Dialog, Biome.
 
@@ -70,15 +72,15 @@ flowchart LR
 
 | File | Responsibility |
 |------|----------------|
-| [`apps/app/src/components/settings/settings-nav.tsx`](apps/app/src/components/settings/settings-nav.tsx) | Tabs + subtitle without Databases |
-| [`apps/app/src/app/(workspace)/settings/page.tsx`](apps/app/src/app/(workspace)/settings/page.tsx) | Redirect → Account |
-| [`apps/app/src/app/(workspace)/settings/schema/page.tsx`](apps/app/src/app/(workspace)/settings/schema/page.tsx) | Delete or redirect away |
-| [`apps/app/src/components/collection/database-properties-sheet.tsx`](apps/app/src/components/collection/database-properties-sheet.tsx) | **New** — add/remove properties for one database |
-| [`apps/app/src/components/collection/create-database-dialog.tsx`](apps/app/src/components/collection/create-database-dialog.tsx) | **New** — create database (from sidebar/home) |
-| [`apps/app/src/components/collection/collection-view.tsx`](apps/app/src/components/collection/collection-view.tsx) | Wire Properties control into table chrome |
-| [`apps/app/src/components/shell/app-sidebar.tsx`](apps/app/src/components/shell/app-sidebar.tsx) | New database CTA (no `/settings/schema`) |
-| [`apps/app/src/app/(workspace)/page.tsx`](apps/app/src/app/(workspace)/page.tsx) | Empty state create without Settings |
-| [`apps/app/src/app/schema/page.tsx`](apps/app/src/app/schema/page.tsx) | Redirect → `/` or first collection |
+| [`apps/app/src/components/settings/settings-nav.tsx`](../../../apps/app/src/components/settings/settings-nav.tsx) | Tabs + subtitle without Databases |
+| [`apps/app/src/app/(workspace)/settings/page.tsx`](<../../../apps/app/src/app/(workspace)/settings/page.tsx>) | Redirect → Account |
+| [`apps/app/src/app/(workspace)/settings/schema/page.tsx`](<../../../apps/app/src/app/(workspace)/settings/schema/page.tsx>) | Delete or redirect away |
+| [`apps/app/src/components/collection/database-properties-sheet.tsx`](../../../apps/app/src/components/collection/database-properties-sheet.tsx) | **New** — add/remove properties for one database |
+| [`apps/app/src/components/collection/create-database-dialog.tsx`](../../../apps/app/src/components/collection/create-database-dialog.tsx) | **New** — create database (from sidebar/home) |
+| [`apps/app/src/components/collection/collection-view.tsx`](../../../apps/app/src/components/collection/collection-view.tsx) | Wire Properties control into table chrome |
+| [`apps/app/src/components/shell/app-sidebar.tsx`](../../../apps/app/src/components/shell/app-sidebar.tsx) | New database CTA (no `/settings/schema`) |
+| [`apps/app/src/app/(workspace)/page.tsx`](<../../../apps/app/src/app/(workspace)/page.tsx>) | Empty state create without Settings |
+| [`apps/app/src/app/schema/page.tsx`](../../../apps/app/src/app/schema/page.tsx) | Redirect → `/` or first collection |
 | Docs: Notion console spec + PRD R8 wording | Settings no longer owns schema |
 
 ---
@@ -86,8 +88,8 @@ flowchart LR
 ### Task 1: Settings nav — drop Databases, Notion tab set
 
 **Files:**
-- Modify: [`apps/app/src/components/settings/settings-nav.tsx`](apps/app/src/components/settings/settings-nav.tsx)
-- Modify: [`apps/app/src/app/(workspace)/settings/page.tsx`](apps/app/src/app/(workspace)/settings/page.tsx)
+- Modify: [`apps/app/src/components/settings/settings-nav.tsx`](../../../apps/app/src/components/settings/settings-nav.tsx)
+- Modify: [`apps/app/src/app/(workspace)/settings/page.tsx`](<../../../apps/app/src/app/(workspace)/settings/page.tsx>)
 
 **Interfaces:**
 - Produces: Settings tabs = Account, People, Teams, Access, Connect AI only
@@ -122,8 +124,8 @@ git commit -m "feat(app): Notion-like Settings tabs without Databases"
 
 **Files:**
 - Create: `apps/app/src/components/collection/database-properties-sheet.tsx`
-- Modify: [`apps/app/src/components/collection/collection-view.tsx`](apps/app/src/components/collection/collection-view.tsx)
-- Reuse mutate logic from [`settings/schema/page.tsx`](apps/app/src/app/(workspace)/settings/schema/page.tsx) (add field / drop field / reload via `/api/schema` + `/api/schema/mutate`)
+- Modify: [`apps/app/src/components/collection/collection-view.tsx`](../../../apps/app/src/components/collection/collection-view.tsx)
+- Reuse mutate logic from [`settings/schema/page.tsx`](<../../../apps/app/src/app/(workspace)/settings/schema/page.tsx>) (add field / drop field / reload via `/api/schema` + `/api/schema/mutate`)
 
 **Interfaces:**
 - Consumes: `collectionName: string`, existing `FieldMeta` shape from collection view
@@ -154,8 +156,8 @@ git commit -m "feat(app): edit database properties on the collection view"
 
 **Files:**
 - Create: `apps/app/src/components/collection/create-database-dialog.tsx`
-- Modify: [`apps/app/src/components/shell/app-sidebar.tsx`](apps/app/src/components/shell/app-sidebar.tsx)
-- Modify: [`apps/app/src/app/(workspace)/page.tsx`](apps/app/src/app/(workspace)/page.tsx)
+- Modify: [`apps/app/src/components/shell/app-sidebar.tsx`](../../../apps/app/src/components/shell/app-sidebar.tsx)
+- Modify: [`apps/app/src/app/(workspace)/page.tsx`](<../../../apps/app/src/app/(workspace)/page.tsx>)
 
 **Interfaces:**
 - Consumes: same `createCollection` mutate payload as today’s schema page
@@ -181,8 +183,8 @@ git commit -m "feat(app): create databases from sidebar, not Settings"
 ### Task 4: Retire Settings Databases route and redirects
 
 **Files:**
-- Delete or replace: [`apps/app/src/app/(workspace)/settings/schema/page.tsx`](apps/app/src/app/(workspace)/settings/schema/page.tsx) → `redirect('/')`
-- Modify: [`apps/app/src/app/schema/page.tsx`](apps/app/src/app/schema/page.tsx) → `redirect('/')`
+- Delete or replace: [`apps/app/src/app/(workspace)/settings/schema/page.tsx`](<../../../apps/app/src/app/(workspace)/settings/schema/page.tsx>) → `redirect('/')`
+- Modify: [`apps/app/src/app/schema/page.tsx`](../../../apps/app/src/app/schema/page.tsx) → `redirect('/')`
 - Grep and fix any remaining `/settings/schema` links in app copy
 
 - [ ] **Step 1: Redirect old URLs**
@@ -214,8 +216,8 @@ git commit -m "chore(app): remove Databases from Settings routes"
 ### Task 5: Docs + Access copy hygiene
 
 **Files:**
-- Modify: [`docs/superpowers/specs/2026-09-03-notion-console-ui-design.md`](docs/superpowers/specs/2026-09-03-notion-console-ui-design.md) — Settings owns people/access/integrations; schema on database
-- Modify: [`docs/prd.md`](docs/prd.md) R8 (or equivalent) if it still says Settings owns schema
+- Modify: [`docs/superpowers/specs/2026-09-03-notion-console-ui-design.md`](../../../docs/superpowers/specs/2026-09-03-notion-console-ui-design.md) — Settings owns people/access/integrations; schema on database
+- Modify: [`docs/prd.md`](../../../docs/prd.md) R8 (or equivalent) if it still says Settings owns schema
 - Modify Access empty/help text only if it says “manage databases in Settings”
 
 - [ ] **Step 1: Update IA sentences**
@@ -224,7 +226,7 @@ Settings = Account, People, Teams, Access, Connect AI. Database properties edit 
 
 - [ ] **Step 2: Save this plan copy under docs**
 
-Write/confirm plan at [`docs/superpowers/plans/2026-09-06-notion-settings-ia.md`](docs/superpowers/plans/2026-09-06-notion-settings-ia.md).
+Write/confirm plan at [`docs/superpowers/plans/2026-09-06-notion-settings-ia.md`](2026-09-06-notion-settings-ia.md).
 
 - [ ] **Step 3: Commit**
 

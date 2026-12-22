@@ -6,8 +6,15 @@ export interface CliWorkspace {
 }
 
 export function resolveCliWorkspace(): CliWorkspace {
+  const workspaceId = process.env.KITSUNE_WORKSPACE_ID;
+  const principalId = process.env.KITSUNE_PRINCIPAL_ID;
+  if (Boolean(workspaceId) !== Boolean(principalId)) {
+    throw new Error(
+      'Set both KITSUNE_WORKSPACE_ID and KITSUNE_PRINCIPAL_ID, or neither (demo defaults).',
+    );
+  }
   return {
-    workspaceId: process.env.KITSUNE_WORKSPACE_ID ?? DEMO.workspaceId,
-    principalId: process.env.KITSUNE_PRINCIPAL_ID ?? DEMO.ownerId,
+    workspaceId: workspaceId || DEMO.workspaceId,
+    principalId: principalId || DEMO.ownerId,
   };
 }

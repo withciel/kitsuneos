@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "kitsuneos": {
-      "url": "https://$APP_HOST/api/mcp",
+      "url": "https://app.kitsuneos.com/api/mcp",
       "headers": {
         "Authorization": "Bearer ${KITSUNE_API_KEY}"
       }

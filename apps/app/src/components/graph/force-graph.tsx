@@ -132,7 +132,9 @@ export function ForceGraph({
           .attr('text-anchor', 'middle')
           .attr('dy', NODE_RADIUS * 2)
           .attr('class', 'fill-foreground text-[11px] select-none')
-          .text((d) => d.label.slice(0, 24));
+          .text((d) =>
+            d.label.length > 24 ? `${d.label.slice(0, 23)}…` : d.label,
+          );
         g.append('title').text((d) => `${d.collection}: ${d.label}`);
         return g;
       });
@@ -171,13 +173,15 @@ export function ForceGraph({
         setHighlight(d.id);
         select(event.currentTarget as SVGGElement)
           .select('circle')
-          .attr('stroke-width', 3);
+          .attr('stroke-width', 3)
+          .style('stroke', 'var(--ring)');
       })
       .on('blur', (event) => {
         setHighlight(null);
         select(event.currentTarget as SVGGElement)
           .select('circle')
-          .attr('stroke-width', 1.5);
+          .attr('stroke-width', 1.25)
+          .style('stroke', null);
       })
       .on('click', (event, d) => {
         event.stopPropagation();

@@ -51,49 +51,59 @@ function titleFromPath(filePath: string): string {
 }
 
 function parseCsv(text: string): Array<Record<string, string>> {
-  const lines = text
-    .split(/\r?\n/)
-    .map((l) => l.trimEnd())
-    .filter((l) => l.length > 0);
-  if (lines.length === 0) return [];
-  const headers = splitCsvLine(lines[0]!);
-  const rows: Array<Record<string, string>> = [];
-  for (const line of lines.slice(1)) {
-    const cells = splitCsvLine(line);
+  const input = text.replace(/^\uFEFF/, '');
+  const records: string[][] = [];
+  let cells: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  const endRow = (): void => {
+    cells.push(current);
+    current = '';
+    if (cells.some((c) => c.trim().length > 0)) {
+      records.push(cells.map((c) => c.trim()));
+    }
+    cells = [];
+  };
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i]!;
+    if (inQuotes) {
+      if (ch === '"') {
+        if (input[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        current += ch;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      cells.push(current);
+      current = '';
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && input[i + 1] === '\n') i++;
+      endRow();
+    } else {
+      current += ch;
+    }
+  }
+  endRow();
+  const headers = records[0];
+  if (!headers) return [];
+  return records.slice(1).map((cells) => {
     const row: Record<string, string> = {};
     for (let i = 0; i < headers.length; i++) {
       row[headers[i]!] = cells[i] ?? '';
     }
-    rows.push(row);
-  }
-  return rows;
+    return row;
+  });
 }
 
-function splitCsvLine(line: string): string[] {
-  const cells: string[] = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]!;
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-      continue;
-    }
-    if (ch === ',' && !inQuotes) {
-      cells.push(current);
-      current = '';
-      continue;
-    }
-    current += ch;
-  }
-  cells.push(current);
-  return cells.map((c) => c.trim());
-}
+const warnedColumns = new Set<string>();
 
 function applyFieldMap(
   row: Record<string, string>,
@@ -103,6 +113,11 @@ function applyFieldMap(
   for (const [target, source] of Object.entries(fieldMap)) {
     if (source in row) {
       out[target] = row[source]!;
+    } else if (!warnedColumns.has(source)) {
+      warnedColumns.add(source);
+      console.error(
+        `Warning: mapped column "${source}" not found; skipping ${target}`,
+      );
     }
   }
   return out;

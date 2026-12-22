@@ -5,6 +5,8 @@
 **Owner:** Platform  
 **Companions:** [PRD R5](../../prd.md), [system-design § MCP](../../system-design.md), [MCP build server (TypeScript)](https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server#typescript), [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), [Authorization](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization), [Claude custom connectors](https://support.anthropic.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp)
 
+> **Historical:** written 2026-09 as a planning record. Some file paths below were renamed, moved or never created; check the repository for current locations.
+
 ---
 
 ## 1. Problem

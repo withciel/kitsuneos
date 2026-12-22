@@ -1,6 +1,9 @@
 # S3 — Remaining Product Gaps UX
 
 **Date:** 2026-09-08  
+
+> **Historical:** written 2026-09 as a planning record. Some file paths below were renamed, moved or never created; check the repository for current locations.
+
 **Status:** Wave 1 design (ready for user review → Wave 2 plan)  
 **Parent:** `2026-09-08-ui-program-charter-design.md`  
 **Sources:** `docs/gap-analysis-product-replacement.md`, `docs/gap-analysis-notion-parity.md`, live Connect/Share/onboarding code  

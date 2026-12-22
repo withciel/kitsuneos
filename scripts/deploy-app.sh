@@ -8,7 +8,9 @@ STACK="$(resolve_pulumi_stack "$ROOT" "${1:-}")"
 REGION="${AWS_REGION:-us-east-1}"
 ENV_FILE="${ENV_FILE:-$ROOT/.env}"
 
-export PATH="/opt/homebrew/opt/libpq/bin:/opt/homebrew/bin:${PATH:-}"
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  export PATH="/opt/homebrew/opt/libpq/bin:/opt/homebrew/bin:${PATH:-}"
+fi
 # shellcheck source=scripts/aws-env.sh
 source "$ROOT/scripts/aws-env.sh"
 

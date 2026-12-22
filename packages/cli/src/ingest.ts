@@ -4,11 +4,23 @@ import { parseIngestSource } from './ingest-parse.js';
 import { APP_URL, OWNER_URL } from './postgres.js';
 import { resolveCliWorkspace } from './workspace.js';
 
+function flagValue(args: string[], flag: string): string | undefined {
+  const idx = args.indexOf(flag);
+  if (idx < 0) return undefined;
+  const value = args[idx + 1];
+  if (value === undefined || value.startsWith('--')) {
+    throw new Error(`${flag} requires a value`);
+  }
+  return value;
+}
+
 function parseMap(raw: string | undefined): Record<string, string> | undefined {
   if (!raw) return undefined;
   const map: Record<string, string> = {};
   for (const part of raw.split(',')) {
-    const [target, source] = part.split('=').map((s) => s.trim());
+    const eq = part.indexOf('=');
+    const target = eq > 0 ? part.slice(0, eq).trim() : '';
+    const source = eq > 0 ? part.slice(eq + 1).trim() : '';
     if (!target || !source) {
       throw new Error(`Invalid --map entry: ${part} (expected target=source)`);
     }
@@ -18,16 +30,11 @@ function parseMap(raw: string | undefined): Record<string, string> | undefined {
 }
 
 export async function ingestCommand(args: string[]): Promise<void> {
-  const sourceIdx = args.indexOf('--source');
-  const pathIdx = args.indexOf('--path');
-  const collectionIdx = args.indexOf('--collection');
-  const mapIdx = args.indexOf('--map');
-  const modeIdx = args.indexOf('--mode');
-
-  const source = sourceIdx >= 0 ? args[sourceIdx + 1] : undefined;
-  const path = pathIdx >= 0 ? args[pathIdx + 1] : undefined;
-  const collection = collectionIdx >= 0 ? args[collectionIdx + 1] : undefined;
-  const modeRaw = modeIdx >= 0 ? args[modeIdx + 1] : 'auto';
+  const source = flagValue(args, '--source');
+  const path = flagValue(args, '--path');
+  const collection = flagValue(args, '--collection');
+  const mapRaw = flagValue(args, '--map');
+  const modeRaw = flagValue(args, '--mode') ?? 'auto';
 
   if (
     !source ||
@@ -35,10 +42,16 @@ export async function ingestCommand(args: string[]): Promise<void> {
     !collection ||
     !['cms', 'crm', 'kb', 'tickets'].includes(source)
   ) {
-    console.log(`Usage: kitsuneos ingest --source cms|crm|kb|tickets --path <file-or-dir> --collection NAME [--map target=source,...] [--mode auto|propose|direct]
+    console.error(`Usage: kitsuneos ingest --source cms|crm|kb|tickets --path <file-or-dir> --collection NAME [--map target=source,...] [--mode auto|propose|direct]
 
   kb/cms:  markdown folder or .md/.json
   crm/tickets: .csv or .json with optional --map name=Name,email=Email`);
+    process.exitCode = 1;
+    return;
+  }
+
+  if (!['auto', 'propose', 'direct'].includes(modeRaw)) {
+    console.error(`Invalid --mode ${modeRaw} (expected auto|propose|direct)`);
     process.exitCode = 1;
     return;
   }
@@ -47,7 +60,7 @@ export async function ingestCommand(args: string[]): Promise<void> {
     source: source as IngestSourceKind,
     path,
     collection,
-    fieldMap: parseMap(mapIdx >= 0 ? args[mapIdx + 1] : undefined),
+    fieldMap: parseMap(mapRaw),
   });
 
   const engine = new KitsuneEngine({

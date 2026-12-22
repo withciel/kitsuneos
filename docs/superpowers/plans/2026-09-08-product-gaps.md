@@ -1,5 +1,7 @@
 # Product Gaps Implementation Plan
 
+> **Historical:** written 2026-09 as a planning record. Some file paths below were renamed, moved or never created; check the repository for current locations.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Close remaining product-gap UX in sequence: Connect honesty → MCP OAuth consent UI → vault import/export MVP → compiler ACL leftovers (engine) → onboarding copy alignment with S1.
@@ -24,7 +26,7 @@
 | `apps/app/src/lib/connect-copy.ts` | **New** — Connect guide strings + honesty helpers |
 | `apps/app/src/lib/connect-copy.test.ts` | **New** — bans false consent language until flag true |
 | `apps/app/src/app/(workspace)/settings/connect/page.tsx` | Consume connect-copy |
-| `apps/app/src/app/(workspace)/settings/oauth/consent/page.tsx` | **New** — Approve/Deny UI |
+| `apps/app/src/app/oauth/mcp/consent/page.tsx` | **New** — Approve/Deny UI |
 | `apps/app/src/app/api/mcp/oauth/authorize/route.ts` | Redirect to consent instead of auto-issuing |
 | `apps/app/src/app/api/mcp/oauth/consent/route.ts` | **New** — POST approve/deny |
 | `apps/app/src/lib/mcp-oauth.ts` | Shared helpers for pending consent / issue code |

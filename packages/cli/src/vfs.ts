@@ -19,7 +19,7 @@ export async function lsCommand(args: string[]): Promise<void> {
 export async function readCommand(args: string[]): Promise<void> {
   const path = args[0];
   if (!path) {
-    console.log(
+    console.error(
       'Usage: kitsuneos read /<collection>/<recordId>/<field>.md|json',
     );
     process.exitCode = 1;

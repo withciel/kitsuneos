@@ -27,14 +27,25 @@ export class KitsuneClient {
       },
       body: JSON.stringify({ query, variables }),
     });
-    const body = (await response.json()) as {
-      data?: T;
-      errors?: Array<{ message: string }>;
-    };
-    if (!response.ok || body.errors?.length) {
+    const text = await response.text();
+    let body: { data?: T; errors?: Array<{ message: string }> } = {};
+    try {
+      body = text ? (JSON.parse(text) as typeof body) : {};
+    } catch {
+      if (!response.ok) {
+        throw new Error(
+          `GraphQL HTTP ${response.status}: ${text.slice(0, 200)}`,
+        );
+      }
+      throw new Error('GraphQL response was not valid JSON');
+    }
+    if (!response.ok) {
       throw new Error(
-        body.errors?.[0]?.message ?? `GraphQL HTTP ${response.status}`,
+        `GraphQL HTTP ${response.status}: ${body.errors?.[0]?.message ?? (text.slice(0, 200) || response.statusText)}`,
       );
+    }
+    if (body.errors?.length) {
+      throw new Error(body.errors[0]!.message);
     }
     if (body.data === undefined) {
       throw new Error('GraphQL response missing data');
@@ -56,7 +67,9 @@ export class KitsuneClient {
       return null;
     }
     if (!response.ok) {
-      throw new Error(`REST GET ${response.status}`);
+      throw new Error(
+        `REST GET ${response.status}: ${(await response.text()).slice(0, 200)}`,
+      );
     }
     return (await response.json()) as Record<string, unknown>;
   }

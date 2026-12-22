@@ -1386,6 +1386,7 @@ export class KitsuneEngine {
   ): Promise<Record<string, JsonValue>[]> {
     const schemaName = schemaNameForWorkspace(workspaceId);
     const client = await this.appPool.connect();
+    let released = false;
     try {
       await client.query('BEGIN');
       await setSessionContext(client, { schemaName, principalId });
@@ -1413,6 +1414,8 @@ export class KitsuneEngine {
     } catch (error) {
       await client.query('ROLLBACK');
       if (error instanceof KitsuneError && error.code === 'forbidden') {
+        client.release();
+        released = true;
         await writeAudit(this.appPool, {
           workspaceId,
           principalId,
@@ -1424,7 +1427,7 @@ export class KitsuneEngine {
       }
       throw error;
     } finally {
-      client.release();
+      if (!released) client.release();
     }
   }
 
@@ -1437,6 +1440,7 @@ export class KitsuneEngine {
   ): Promise<Record<string, JsonValue> | null> {
     const schemaName = schemaNameForWorkspace(workspaceId);
     const client = await this.appPool.connect();
+    let released = false;
     try {
       await client.query('BEGIN');
       await setSessionContext(client, { schemaName, principalId });
@@ -1468,6 +1472,8 @@ export class KitsuneEngine {
     } catch (error) {
       await client.query('ROLLBACK');
       if (error instanceof KitsuneError) {
+        client.release();
+        released = true;
         await writeAudit(this.appPool, {
           workspaceId,
           principalId,
@@ -1482,7 +1488,7 @@ export class KitsuneEngine {
       }
       throw error;
     } finally {
-      client.release();
+      if (!released) client.release();
     }
   }
 
@@ -1906,12 +1912,11 @@ export class KitsuneEngine {
     if (!input.contentBase64) {
       throw new KitsuneError('contentBase64 is required', 'validation');
     }
-    let bytes: Buffer;
-    try {
-      bytes = Buffer.from(input.contentBase64, 'base64');
-    } catch {
+    const b64 = input.contentBase64.replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(b64) || b64.length > 70_000_000) {
       throw new KitsuneError('contentBase64 is invalid', 'validation');
     }
+    const bytes = Buffer.from(b64, 'base64');
     if (bytes.length === 0) {
       throw new KitsuneError(
         'attachment content must be non-empty',

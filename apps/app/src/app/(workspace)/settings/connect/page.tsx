@@ -191,7 +191,7 @@ export default function SettingsConnectPage() {
       <div className="mx-auto w-full max-w-3xl space-y-10 p-6">
         <div className="space-y-1">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Step 3 of 4 · Activation
+            Activation
           </p>
           <SettingsPageHeader
             icon={Cable}

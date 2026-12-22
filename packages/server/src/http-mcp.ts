@@ -15,10 +15,21 @@ export interface HttpMcpServerOptions {
   host?: string;
 }
 
+const MAX_BODY_BYTES = 1_048_576;
+
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
-    req.on('data', (chunk) => chunks.push(chunk));
+    let size = 0;
+    req.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        reject(new Error('PAYLOAD_TOO_LARGE'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
@@ -104,9 +115,17 @@ export function createHttpMcpServer(
       );
       sendJson(res, result.status, result.body);
     } catch (error) {
+      if (error instanceof Error && error.message === 'PAYLOAD_TOO_LARGE') {
+        sendJson(res, 413, {
+          error: 'payload_too_large',
+          message: 'Request body too large',
+        });
+        return;
+      }
+      console.error('http-mcp internal error', error);
       sendJson(res, 500, {
         error: 'internal',
-        message: error instanceof Error ? error.message : String(error),
+        message: 'Internal server error',
       });
     }
   });

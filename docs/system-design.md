@@ -15,7 +15,7 @@ KitsuneOS is an application database humans and agents share. Humans use the hos
 2. **Change sets.** A write can be proposed, reviewed, and applied atomically.
 3. **Grants.** Access control is field- and row-scoped, stored as data, enforced in the database.
 
-The hosted console is a first-class human workspace (collection tables, Inbox, Settings). Starter CRM collections (`accounts`, `contacts`, `opportunities`) live in that workspace so a human can operate records on day one. They use the same public API as any customer application — they are a demo schema, not a separate product.
+The hosted console is a first-class human workspace (collection tables, Changes, Settings). Starter CRM collections (`accounts`, `contacts`, `opportunities`) live in that workspace so a human can operate records on day one. They use the same public API as any customer application — they are a demo schema, not a separate product.
 
 The design goal that governs every trade-off below: **be genuinely relational.** If a developer's second query is "pipeline by stage this quarter" and we answer it slowly or not at all, none of the interesting primitives ever get used. Section 12 (ADR-002) is where this is decided.
 
@@ -61,7 +61,7 @@ The design goal that governs every trade-off below: **be genuinely relational.**
 ```
                        ┌──────────────────────────────────────┐
    Humans ──console──► │                                      │
-   (tables, Inbox,     │            API Gateway               │
+   (tables, Changes,   │            API Gateway               │
     Settings)          │   authn · rate limit · routing       │
                        └───────────────────┬──────────────────┘
    Agents ────MCP────►                     │

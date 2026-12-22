@@ -5,7 +5,7 @@ import { resolveCliWorkspace } from './workspace.js';
 export async function history(args: string[]): Promise<void> {
   const [collection, recordId] = args;
   if (!collection || !recordId) {
-    console.log('Usage: kitsuneos history <collection> <record-id>');
+    console.error('Usage: kitsuneos history <collection> <record-id>');
     process.exitCode = 1;
     return;
   }

@@ -23,9 +23,9 @@ export const siteMetadata: Metadata = {
     description: defaultDescription,
     images: [
       {
-        url: '/kitsune-agents-ad-poster.jpg',
-        width: 1280,
-        height: 720,
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
         alt: SITE_METADATA.ogImageAlt,
       },
     ],
@@ -34,7 +34,7 @@ export const siteMetadata: Metadata = {
     card: 'summary_large_image',
     title: defaultTitle,
     description: defaultDescription,
-    images: ['/kitsune-agents-ad-poster.jpg'],
+    images: ['/og-image.png'],
   },
   icons: {
     icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
@@ -57,13 +57,26 @@ export function pageMetadata(
     description,
     alternates: { canonical: path },
     openGraph: {
+      type: 'website',
+      locale: 'en_US',
+      siteName: 'KitsuneOS',
       title: fullTitle,
       description,
       url: path,
+      images: [
+        {
+          url: '/og-image.png',
+          width: 1200,
+          height: 630,
+          alt: SITE_METADATA.ogImageAlt,
+        },
+      ],
     },
     twitter: {
+      card: 'summary_large_image',
       title: fullTitle,
       description,
+      images: ['/og-image.png'],
     },
   };
 }

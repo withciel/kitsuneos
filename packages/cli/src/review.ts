@@ -21,8 +21,8 @@ function render(value: JsonValue | undefined | null): string {
   return JSON.stringify(value);
 }
 
-function usage(): void {
-  console.log(`Usage:
+function usage(toStderr = false): void {
+  (toStderr ? console.error : console.log)(`Usage:
   pnpm review                              list open change sets with field-level diffs
   pnpm review <change-set-id>              show one change set
   pnpm review <change-set-id> approve      approve every operation, then apply
@@ -87,7 +87,7 @@ export async function review(args: string[]): Promise<void> {
     }
 
     if (action !== 'approve' && action !== 'reject') {
-      usage();
+      usage(true);
       process.exitCode = 1;
       return;
     }
@@ -110,11 +110,12 @@ export async function review(args: string[]): Promise<void> {
       ...(comment ? { comment } : {}),
     }));
 
-    for (const decision of decisions) {
-      await engine.reviewChangeSet(workspaceId, principalId, changeSet.id, [
-        decision,
-      ]);
-    }
+    await engine.reviewChangeSet(
+      workspaceId,
+      principalId,
+      changeSet.id,
+      decisions,
+    );
     console.log(`${status} ${decisions.length} operation(s)`);
 
     if (action === 'reject') {
@@ -125,6 +126,9 @@ export async function review(args: string[]): Promise<void> {
       console.log(
         `operation(s) still undecided; apply requires a decision on every operation.`,
       );
+      if (explicitOpIds.length === 0) {
+        process.exitCode = 1;
+      }
       return;
     }
 
@@ -141,11 +145,13 @@ export async function review(args: string[]): Promise<void> {
         console.log(`  pnpm history ${touched.collection} ${touched.recordId}`);
       }
     } else if (result.status === 'blocked') {
-      console.log(
+      console.error(
         `blocked on conflicting field(s): ${result.conflicts?.join(', ')}`,
       );
+      process.exitCode = 1;
     } else {
-      console.log(result.status);
+      console.error(`not applied: ${result.status}`);
+      process.exitCode = 1;
     }
   } finally {
     await engine.close();

@@ -17,7 +17,7 @@ export default async function PageRoute({
       <div className="space-y-2 p-8">
         <h1 className="text-xl font-semibold tracking-tight">Page</h1>
         <p className="text-sm text-muted-foreground">
-          Open a page from a database table so the collection is known (
+          Open a page from a database table so the database is known (
           <code className="font-mono text-xs">/p/[pageId]?c=[collection]</code>
           ).
         </p>

@@ -174,14 +174,16 @@ export default function AgentProfilePage() {
         <section className="space-y-3 border-b border-border pb-6">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-medium">API token</h3>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => void rotateToken()}
-            >
-              {busy ? 'Working…' : 'Rotate token'}
-            </Button>
+            {canManageAccess ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => void rotateToken()}
+              >
+                {busy ? 'Working…' : 'Rotate token'}
+              </Button>
+            ) : null}
           </div>
           {plaintext ? (
             <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
@@ -242,6 +244,7 @@ export default function AgentProfilePage() {
                           variant={
                             item.status === 'open' ? 'default' : 'outline'
                           }
+                          className="capitalize"
                         >
                           {item.status}
                         </Badge>

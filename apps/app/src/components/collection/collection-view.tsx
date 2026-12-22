@@ -511,6 +511,8 @@ export function CollectionView({
   /** Update a field via propose→approve→apply (used by board drag-and-drop). */
   const moveRow = useCallback(
     async (recordId: string, fieldName: string, value: JsonValue) => {
+      const current = rows.find((row) => row.id === recordId);
+      if (current && (current[fieldName] ?? null) === value) return;
       const previous = rows;
       setRows((prev) =>
         prev.map((row) =>
@@ -518,11 +520,14 @@ export function CollectionView({
         ),
       );
       try {
-        const res = await fetch(`/api/records/${collection}/${recordId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fields: { [fieldName]: value } }),
-        });
+        const res = await fetch(
+          `/api/records/${encodeURIComponent(collection)}/${encodeURIComponent(recordId)}`,
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fields: { [fieldName]: value } }),
+          },
+        );
         const body = (await res.json()) as { error?: string };
         if (!res.ok) throw new Error(body.error ?? 'Update failed');
       } catch (err) {
@@ -554,6 +559,7 @@ export function CollectionView({
           <Input
             className="h-8 w-48 pl-8"
             placeholder="Filter loaded pages"
+            aria-label="Filter loaded pages"
             value={localFilter.search}
             onChange={(event) =>
               updateLocalFilter({ ...localFilter, search: event.target.value })
@@ -614,6 +620,7 @@ export function CollectionView({
                 key={view.id}
                 type="button"
                 onClick={() => setActiveViewId(view.id)}
+                aria-pressed={active}
                 className={cn(
                   'inline-flex items-center gap-1.5 border-b-2 pb-2 text-sm transition-colors',
                   active
@@ -666,6 +673,7 @@ export function CollectionView({
                   key={chip.id}
                   type="button"
                   onClick={() => setStatusFilter(chip.id)}
+                  aria-pressed={active}
                   className={cn(
                     'rounded-md px-2 py-1 text-xs transition-colors',
                     active
@@ -700,8 +708,8 @@ export function CollectionView({
 
       {truncated ? (
         <p className="border-b border-border px-6 py-2 text-sm text-muted-foreground">
-          Showing the first 100 pages. Narrow with search, or open a page from
-          Changes / related links if you need something outside this list.
+          Showing the first 100 pages. The filter above only searches these
+          pages; use global search (Search in the header) to find others.
         </p>
       ) : null}
       {!canDirectEdit ? (
@@ -824,7 +832,17 @@ export function CollectionView({
                   <TableRow
                     key={String(row.id ?? JSON.stringify(row))}
                     className="cursor-pointer"
+                    tabIndex={0}
                     onClick={() => openRow(row)}
+                    onKeyDown={(event) => {
+                      if (
+                        event.target === event.currentTarget &&
+                        (event.key === 'Enter' || event.key === ' ')
+                      ) {
+                        event.preventDefault();
+                        openRow(row);
+                      }
+                    }}
                   >
                     {visibleFields.map((field) => (
                       <TableCell key={field.name} className="max-w-64 truncate">
@@ -1004,7 +1022,7 @@ function BoardView({
               event.preventDefault();
               setDragOverColumn(null);
               if (!canDirectEdit) return;
-              const recordId = event.dataTransfer.getData('text/plain');
+              const recordId = event.dataTransfer.getData('text/plain').trim();
               if (!recordId) return;
               onMoveRow(
                 recordId,
@@ -1235,6 +1253,7 @@ function CalendarView({
           variant="outline"
           size="sm"
           onClick={() => onMonthChange(addMonths(month, -1))}
+          aria-label="Previous month"
         >
           <ChevronLeft className="size-3.5" />
         </Button>
@@ -1243,6 +1262,7 @@ function CalendarView({
           variant="outline"
           size="sm"
           onClick={() => onMonthChange(addMonths(month, 1))}
+          aria-label="Next month"
         >
           <ChevronRight className="size-3.5" />
         </Button>

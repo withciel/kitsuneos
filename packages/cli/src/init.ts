@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const SCHEMA_STUB = `{
@@ -54,15 +54,20 @@ KITSUNE_WORKSPACE_ID=
 KITSUNE_PRINCIPAL_ID=
 `;
 
-export function init(cwd = process.cwd()): string[] {
+export function init(cwd = process.cwd(), force = false): string[] {
   const written: string[] = [];
-  const schemaPath = resolve(cwd, 'kitsune.schema.json');
-  const envPath = resolve(cwd, '.env.example');
-  writeFileSync(schemaPath, SCHEMA_STUB);
-  written.push(schemaPath);
-  writeFileSync(envPath, ENV_EXAMPLE);
-  written.push(envPath);
-  console.log(`Wrote ${schemaPath}`);
-  console.log(`Wrote ${envPath}`);
+  const targets: Array<[string, string]> = [
+    [resolve(cwd, 'kitsune.schema.json'), SCHEMA_STUB],
+    [resolve(cwd, '.env.example'), ENV_EXAMPLE],
+  ];
+  for (const [path, contents] of targets) {
+    if (existsSync(path) && !force) {
+      console.log(`Skipped ${path} (exists; use --force to overwrite)`);
+      continue;
+    }
+    writeFileSync(path, contents);
+    written.push(path);
+    console.log(`Wrote ${path}`);
+  }
   return written;
 }

@@ -1,6 +1,6 @@
 # KitsuneOS AWS Infrastructure (Pulumi)
 
-Stack: `staging` or `prod` in **us-east-1**.
+Stack: `kitsuneos` (config in `Pulumi.kitsuneos.yaml`) in **us-east-1**. The deploy scripts use the currently selected Pulumi stack unless you pass a stack name as the first argument.
 
 ## Resources
 
@@ -43,10 +43,13 @@ Wire these into App Runner runtime (extend `imageConfiguration.runtimeEnvironmen
 ## Deploy site (after `pulumi up`)
 
 ```bash
+cd ..                           # back to the repo root
 source scripts/aws-env.sh
 ./scripts/deploy-site.sh
-./scripts/deploy-app.sh
+./scripts/deploy-app.sh         # also runs scripts/sync-env-to-aws.sh
 ```
+
+To push your local `.env` values to AWS without deploying, run `./scripts/sync-env-to-aws.sh [stack]`. `./scripts/deploy-all.sh` runs the full sequence.
 
 ## Continuous deployment (GitHub Actions)
 

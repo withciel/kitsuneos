@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { getDodoClient } from '@/lib/dodo';
 import { engine } from '@/lib/engine';
+import { jsonError } from '@/lib/http-error';
 import { requireWorkspace } from '@/lib/require-workspace';
 
 export async function GET() {
@@ -27,7 +28,6 @@ export async function GET() {
 
     return NextResponse.redirect(portal.link);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ error: message }, { status: 400 });
+    return jsonError(error);
   }
 }

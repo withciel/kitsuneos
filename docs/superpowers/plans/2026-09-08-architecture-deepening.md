@@ -1,5 +1,7 @@
 # Architecture Deepening — Full Sequence Plan
 
+> **Historical:** written 2026-09 as a planning record. Some file paths below were renamed, moved or never created; check the repository for current locations.
+
 > **For agentic workers:** Implement one phase per PR. Do not mix phases. Before coding a phase, re-read the deletion test and ADR notes for that phase. Use acceptance tests on real Postgres as the primary verification surface.
 
 **Goal:** Turn shallow, leaky modules into deep ones — more behaviour behind smaller interfaces — so grants, change sets, and console/MCP adapters have locality and one testable seam each.
@@ -95,11 +97,11 @@ One page-ACL **rule table** (or shared helper) that both the SQL compiler and th
 ### Tasks
 
 - [ ] Extract shared page-ACL rule helpers used by both `compilePageAccessPredicate` and `canViewPage` (same effective principals, workspace/owner/admin/shared semantics). Prefer one module under `packages/core/src/compiler/` or `packages/core/src/org/` that owns the rules; SQL and imperative check are adapters of it.
-- [ ] Extend `assertRowAccessible` in [`packages/core/src/engine.ts`](packages/core/src/engine.ts) to inject `compilePageAccessPredicate` (or call a shared “authorized row exists” helper). Missing page ⇒ `not_found`.
+- [ ] Extend `assertRowAccessible` in [`packages/core/src/engine.ts`](../../../packages/core/src/engine.ts) to inject `compilePageAccessPredicate` (or call a shared “authorized row exists” helper). Missing page ⇒ `not_found`.
 - [ ] Remove redundant `canViewPage` after successful `compileReadRecord` in `readRecord` once property tests prove equivalence — or keep a debug assert behind a flag and delete in the same PR once green.
-- [ ] Rewrite wiki-link edge listing in [`packages/core/src/links/wiki-links.ts`](packages/core/src/links/wiki-links.ts) to compile page ACL into SQL (pattern from `listRelatedRecords`); delete N× `canViewPage` loops for list paths.
-- [ ] Slim [`apps/app/src/app/api/graph/route.ts`](apps/app/src/app/api/graph/route.ts): stop belt-and-braces `filterVisibleRecordIds` once `listRelated` / wiki edges are compiler-correct; route becomes a thin adapter.
-- [ ] Add acceptance cases: private page excluded from propose target, wiki backlinks, and graph neighbors; assert `not_found` not `forbidden`. Extend [`packages/acceptance/src/search-graph.test.ts`](packages/acceptance/src/search-graph.test.ts) or sibling.
+- [ ] Rewrite wiki-link edge listing in [`packages/core/src/links/wiki-links.ts`](../../../packages/core/src/links/wiki-links.ts) to compile page ACL into SQL (pattern from `listRelatedRecords`); delete N× `canViewPage` loops for list paths.
+- [ ] Slim [`apps/app/src/app/api/graph/route.ts`](../../../apps/app/src/app/api/graph/route.ts): stop belt-and-braces `filterVisibleRecordIds` once `listRelated` / wiki edges are compiler-correct; route becomes a thin adapter.
+- [ ] Add acceptance cases: private page excluded from propose target, wiki backlinks, and graph neighbors; assert `not_found` not `forbidden`. Extend [`packages/acceptance/src/search-graph.test.ts`](../../../packages/acceptance/src/search-graph.test.ts) or sibling.
 
 ### Done when
 
@@ -129,8 +131,8 @@ A deep change-set module owning propose → review → apply → list summaries.
 ### Tasks
 
 - [ ] Create `packages/core/src/changeset/` (or similar): move propose / review / apply / expire / feedback helpers out of `engine.ts` without changing external method names on `KitsuneEngine` in this phase (thin delegates).
-- [ ] Add `listChangeSetSummaries({ workspaceId, principalId, scope, authorId })` returning the DTO today’s [`apps/app/src/app/api/review/route.ts`](apps/app/src/app/api/review/route.ts) builds (ops, conflict fields, author, page grouping via existing `group-ops-by-page` logic server-side).
-- [ ] Replace SQL in `review/route.ts` and [`packages/cli/src/review.ts`](packages/cli/src/review.ts) with the engine method.
+- [ ] Add `listChangeSetSummaries({ workspaceId, principalId, scope, authorId })` returning the DTO today’s [`apps/app/src/app/api/review/route.ts`](../../../apps/app/src/app/api/review/route.ts) builds (ops, conflict fields, author, page grouping via existing `group-ops-by-page` logic server-side).
+- [ ] Replace SQL in `review/route.ts` and [`packages/cli/src/review.ts`](../../../packages/cli/src/review.ts) with the engine method.
 - [ ] Keep apply algorithm intact (lock order, author-grant recheck, field conflicts, revision writes, post-apply hooks as internal ports).
 - [ ] Acceptance: list open / closed / by-author matches prior console behaviour; apply conflict cases still pass.
 
@@ -161,7 +163,7 @@ Engine interface is the only seam to control-plane and data-plane SQL. Pools bec
 ### Tasks
 
 - [ ] Add engine methods for remaining pool consumers: page access get/share/upsert, grants bundle (principals + collections + grants), API-key resolve (if not already), plan-limit checks used by server, membership claim paths used by `require-workspace`, MCP OAuth table ops (or leave those for Phase 4 behind a dedicated module that still does not export pools).
-- [ ] Mark pools non-public (package-internal / `@internal` / stop exporting from class public fields). Update [`packages/core/src/index.ts`](packages/core/src/index.ts) barrel so pool-taking helpers are not the preferred console interface.
+- [ ] Mark pools non-public (package-internal / `@internal` / stop exporting from class public fields). Update [`packages/core/src/index.ts`](../../../packages/core/src/index.ts) barrel so pool-taking helpers are not the preferred console interface.
 - [ ] Refactor engine hot paths to `withAppTransaction` for session context + rollback locality.
 - [ ] Fix call sites: provisioning, server MCP handlers, acceptance fixtures — prefer engine methods; acceptance may keep owner SQL for oracle/setup only where unavoidable, documented.
 - [ ] Grep gate: no `engine.ownerPool` outside `packages/core` (and allowlisted test helpers).
@@ -187,15 +189,15 @@ Hottest recent surface. HMAC/PKCE/runtime DDL live in [`apps/app/src/lib/mcp-oau
 
 ### Deepening
 
-One MCP OAuth module (prefer [`packages/server`](packages/server) next to Streamable HTTP): `registerClient`, `authorize`, `exchangeCode`, `metadata()`, `resolveCredential`. DDL in migrations. Next routes and well-known are thin adapters. Connect consumes a guide DTO.
+One MCP OAuth module (prefer [`packages/server`](../../../packages/server) next to Streamable HTTP): `registerClient`, `authorize`, `exchangeCode`, `metadata()`, `resolveCredential`. DDL in migrations. Next routes and well-known are thin adapters. Connect consumes a guide DTO.
 
 ### Tasks
 
-- [ ] Move tables into [`packages/core/src/db/migration.ts`](packages/core/src/db/migration.ts); delete `ensureMcpOAuthTables` runtime CREATE.
+- [ ] Move tables into [`packages/core/src/db/migration.ts`](../../../packages/core/src/db/migration.ts); delete `ensureMcpOAuthTables` runtime CREATE.
 - [ ] Implement module with injectable clock/secret (two adapters: prod HMAC+Postgres, test fixture).
 - [ ] Collapse well-known handlers to call `metadata()`.
 - [ ] Slim authorize/token/register routes to parse HTTP + call module + AuthKit redirect only.
-- [ ] Add `GET /api/connect` (or extend `/api/me`) returning typed connect guides; strip RFC prose builders from [`settings/connect/page.tsx`](apps/app/src/app/(workspace)/settings/connect/page.tsx).
+- [ ] Add `GET /api/connect` (or extend `/api/me`) returning typed connect guides; strip RFC prose builders from [`settings/connect/page.tsx`](<../../../apps/app/src/app/(workspace)/settings/connect/page.tsx>).
 - [ ] Separate Kitsune-as-DB OAuth apps UI from MCP Connect (different OAuth systems).
 - [ ] Package tests: PKCE, code replay, redirect mismatch, token expiry — without Next.
 

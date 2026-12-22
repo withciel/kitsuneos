@@ -16,6 +16,7 @@ export interface CollectionSchema {
 }
 
 function singularize(name: string): string {
+  if (name.endsWith('us') || name.endsWith('ss')) return name;
   if (name.endsWith('ies') && name.length > 3) {
     return `${name.slice(0, -3)}y`;
   }
@@ -29,15 +30,28 @@ function pascalCase(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
+function singleQuoted(value: string): string {
+  const escaped = value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  return `'${escaped}'`;
+}
+
 function tsType(field: SchemaField): string {
   switch (field.type) {
     case 'number':
       return 'number';
     case 'boolean':
       return 'boolean';
+    case 'enum':
+      return field.enumValues && field.enumValues.length > 0
+        ? field.enumValues.map(singleQuoted).join(' | ')
+        : 'string';
     default:
       return 'string';
   }
+}
+
+function propName(name: string): string {
+  return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) ? name : JSON.stringify(name);
 }
 
 export function generateClientSource(schema: CollectionSchema): string {
@@ -45,14 +59,22 @@ export function generateClientSource(schema: CollectionSchema): string {
     '/* Generated from collection definitions. Do not edit. */',
     '',
   ];
+  const seen = new Map<string, string>();
   for (const collection of schema.collections) {
     const typeName = pascalCase(singularize(collection.name));
+    const prior = seen.get(typeName);
+    if (prior) {
+      throw new Error(
+        `Collections "${prior}" and "${collection.name}" both generate type ${typeName}`,
+      );
+    }
+    seen.set(typeName, collection.name);
     const lines = [`export interface ${typeName} {`, '  id: string;'];
     for (const field of collection.fields) {
       const optional = field.nullable === false ? '' : '?';
       const value =
         field.nullable === false ? tsType(field) : `${tsType(field)} | null`;
-      lines.push(`  ${field.name}${optional}: ${value};`);
+      lines.push(`  ${propName(field.name)}${optional}: ${value};`);
     }
     lines.push('}', '');
     blocks.push(lines.join('\n'));

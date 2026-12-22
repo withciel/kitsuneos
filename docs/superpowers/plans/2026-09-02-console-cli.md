@@ -1,5 +1,7 @@
 # Console and CLI P0 Implementation Plan
 
+> **Historical:** written 2026-09 as a planning record. Some file paths below were renamed, moved or never created; check the repository for current locations.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Ship the v1 human surfaces: schema browser, query runner, field-level review with partial approval, grant editor, audit search, history view, and CLI commands `init`, `schema push`, `schema diff`, `query`, `changesets`, `export`.

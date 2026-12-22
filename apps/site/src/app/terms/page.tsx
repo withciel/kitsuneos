@@ -4,7 +4,7 @@ import { pageMetadata } from '@/lib/site-metadata';
 
 export const metadata: Metadata = pageMetadata(
   'Terms of Service',
-  'Terms for KitsuneOS — the knowledge home for AI-native companies.',
+  'Terms of service for KitsuneOS, the application database that humans and agents share.',
   '/terms/',
 );
 

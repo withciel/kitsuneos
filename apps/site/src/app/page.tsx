@@ -16,7 +16,6 @@ export default function LandingPage() {
             poster="/kitsune-agents-ad-poster.jpg"
             width={1280}
             height={720}
-            aria-label="Product ad: helpers bring work home to one calm place, ready when you need it"
           >
             <source src="/kitsune-agents-ad.mp4" type="video/mp4" />
             {/* biome-ignore lint/performance/noImgElement: native <video> fallback poster */}

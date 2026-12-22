@@ -332,7 +332,7 @@ export function AccessEditor({
             onClick={() => setCapability(level.value)}
             title={
               scope === 'page' && level.value === 'none'
-                ? 'Removes an explicit page share. Inherited collection access still applies.'
+                ? 'Removes an explicit page share. Inherited database access still applies.'
                 : level.description
             }
           >
@@ -342,7 +342,7 @@ export function AccessEditor({
       </div>
       <p className="text-xs text-muted-foreground">
         {scope === 'page' && capability === 'none'
-          ? 'Removes an explicit page share only. Collection or workspace grants still apply.'
+          ? 'Removes an explicit page share only. Database or workspace grants still apply.'
           : accessDescription(capability)}
       </p>
 

@@ -131,6 +131,16 @@ export async function processConsentDecision(
     };
   }
 
+  try {
+    new URL(pending.redirect_uri);
+  } catch {
+    return {
+      status: 400,
+      error: 'invalid_request',
+      error_description: 'Invalid redirect_uri on consent request.',
+    };
+  }
+
   const deleteResult = await engine.ownerPool.query(
     `DELETE FROM kitsune.mcp_oauth_pending
       WHERE id = $1 AND workspace_id = $2 AND principal_id = $3

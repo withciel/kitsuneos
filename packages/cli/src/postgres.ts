@@ -1,12 +1,22 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { platform } from 'node:os';
 
-export const OWNER_URL =
-  process.env.KITSUNE_OWNER_URL ??
+const DEFAULT_OWNER_URL =
   'postgresql://kitsune_owner:kitsune_owner@localhost:5432/kitsune';
-export const APP_URL =
-  process.env.KITSUNE_APP_URL ??
+const DEFAULT_APP_URL =
   'postgresql://kitsune_app:kitsune_app@localhost:5432/kitsune';
+export const OWNER_URL = process.env.KITSUNE_OWNER_URL ?? DEFAULT_OWNER_URL;
+export const APP_URL = process.env.KITSUNE_APP_URL ?? DEFAULT_APP_URL;
+export function redactUrl(url: string): string {
+  if (url === DEFAULT_OWNER_URL || url === DEFAULT_APP_URL) return url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.password) parsed.password = '***';
+    return parsed.toString();
+  } catch {
+    return '(unparseable url, redacted)';
+  }
+}
 
 const BOOTSTRAP_SQL = `
 DO $$

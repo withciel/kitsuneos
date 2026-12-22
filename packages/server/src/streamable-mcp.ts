@@ -186,6 +186,27 @@ export async function handleStreamableMcpRequest(
     );
   }
 
+  try {
+    await engine.assertPlanLimit({
+      workspaceId: credential.workspaceId,
+      dimension: 'mcpOpsPerDay',
+    });
+  } catch (error) {
+    if (error instanceof KitsuneError) {
+      return withCors(
+        origin,
+        new Response(
+          JSON.stringify({ error: error.code, message: error.message }),
+          {
+            status: error.code === 'forbidden' ? 403 : 400,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        ),
+      );
+    }
+    throw error;
+  }
+
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

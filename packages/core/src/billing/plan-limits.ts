@@ -168,6 +168,7 @@ function limitExceededMessage(
   dimension: PlanLimitDimension,
   limit: number,
   upgradeHint: string,
+  plan: PlanId = 'free',
 ): string {
   const labels: Record<PlanLimitDimension, string> = {
     workspacesPerUser: 'workspaces',
@@ -177,7 +178,9 @@ function limitExceededMessage(
     storageBytesPerWorkspace: 'attachment storage',
     mcpOpsPerDay: 'agent / MCP operations today',
   };
-  return `Free plan limit reached for ${labels[dimension]} (${limit}). ${upgradeHint}`;
+  const planName = plan.charAt(0).toUpperCase() + plan.slice(1);
+  const hint = plan === 'pro' ? '' : ` ${upgradeHint}`;
+  return `${planName} plan limit reached for ${labels[dimension]} (${limit}).${hint}`;
 }
 
 export async function loadPlanUsage(
@@ -285,7 +288,7 @@ export async function assertPlanLimit(
 
   if (current + delta > limit) {
     throw new KitsuneError(
-      limitExceededMessage(input.dimension, limit, upgradeHint),
+      limitExceededMessage(input.dimension, limit, upgradeHint, plan),
       'forbidden',
       {
         plan,

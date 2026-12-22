@@ -150,14 +150,13 @@ export default function AgentsPage({
         ) : agents.length === 0 ? (
           <OperateEmptyState
             title="No agents yet"
-            description="Create an agent to give an AI helper its own identity, access grants, and API token."
+            description={
+              isAdmin
+                ? 'Use New agent above to give an AI helper its own identity, access grants, and API token.'
+                : 'Ask a workspace admin to create an agent, or connect your own AI helper.'
+            }
             action={
-              isAdmin ? (
-                <CreateAgentDialog
-                  teams={teams}
-                  onCreated={() => void reload()}
-                />
-              ) : (
+              isAdmin ? undefined : (
                 <Button asChild size="sm" variant="outline">
                   <Link href="/settings/connect">Connect an AI helper</Link>
                 </Button>
@@ -389,7 +388,14 @@ function CreateAgentDialog({
         </div>
         <DialogFooter>
           {plaintext ? (
-            <Button size="sm" onClick={() => setOpen(false)}>
+            <Button
+              size="sm"
+              onClick={() => {
+                setOpen(false);
+                setPlaintext(null);
+                setError('');
+              }}
+            >
               Done
             </Button>
           ) : (

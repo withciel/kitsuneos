@@ -1,6 +1,7 @@
 import { KitsuneError } from '@kitsuneos/core';
 import { NextResponse } from 'next/server';
 import { engine } from '@/lib/engine';
+import { jsonError } from '@/lib/http-error';
 import { requireWorkspace } from '@/lib/require-workspace';
 
 const PRIVATE_HEADERS = { 'Cache-Control': 'no-store' };
@@ -26,15 +27,10 @@ export async function POST(request: Request) {
       { headers: PRIVATE_HEADERS },
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    let status = 400;
-    if (error instanceof KitsuneError) {
-      if (error.code === 'forbidden') status = 403;
-      if (error.code === 'validation') status = 400;
+    const response = jsonError(error);
+    for (const [name, value] of Object.entries(PRIVATE_HEADERS)) {
+      response.headers.set(name, value);
     }
-    return NextResponse.json(
-      { error: message },
-      { status, headers: PRIVATE_HEADERS },
-    );
+    return response;
   }
 }

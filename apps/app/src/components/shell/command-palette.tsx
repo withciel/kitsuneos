@@ -136,7 +136,8 @@ export function CommandPalette() {
             throw new Error(body.error ?? 'Search failed');
           }
           setResults(body.results ?? []);
-          setActiveIndex(0);
+          // Item 0 is the "New note" action; default to the first search hit.
+          setActiveIndex((body.results ?? []).length > 0 ? 1 : 0);
           setError('');
         })
         .catch((err: unknown) => {

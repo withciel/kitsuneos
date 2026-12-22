@@ -8,10 +8,19 @@ const packageRoot = resolve(here, '..');
 const defaultFixture = resolve(packageRoot, 'fixtures/demo-schema.json');
 const defaultOutput = resolve(packageRoot, '../client/src/generated.ts');
 
+const argValue = (flag: string): string | undefined => {
+  const i = process.argv.indexOf(flag);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+};
+const schemaArg = argValue('--schema');
+const outArg = argValue('--out');
+const fixturePath = schemaArg ? resolve(schemaArg) : defaultFixture;
+const outputPath = outArg ? resolve(outArg) : defaultOutput;
+
 const check = process.argv.includes('--check');
 const result = runCodegen({
-  fixturePath: defaultFixture,
-  outputPath: defaultOutput,
+  fixturePath,
+  outputPath,
   check,
   readFile: (path) => readFileSync(path, 'utf8'),
   writeFile: (path, contents) => {
@@ -26,5 +35,5 @@ if (check && result.changed) {
 }
 
 if (!check) {
-  console.log(`Wrote ${defaultOutput}`);
+  console.log(`Wrote ${outputPath}`);
 }

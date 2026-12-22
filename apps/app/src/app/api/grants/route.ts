@@ -3,6 +3,7 @@
 import type { Capability, Predicate } from '@kitsuneos/core';
 import { NextResponse } from 'next/server';
 import { engine } from '@/lib/engine';
+import { jsonError } from '@/lib/http-error';
 import {
   requireWorkspace,
   requireWorkspaceAdmin,
@@ -28,13 +29,7 @@ export async function GET() {
       collections,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const status = message.includes('Unauthorized')
-      ? 401
-      : message.includes('Only workspace admins')
-        ? 403
-        : 400;
-    return NextResponse.json({ error: message }, { status });
+    return jsonError(error);
   }
 }
 
@@ -68,9 +63,7 @@ export async function POST(request: Request) {
     );
     return NextResponse.json({ grantId });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const status = message.includes('Unauthorized') ? 401 : 400;
-    return NextResponse.json({ error: message }, { status });
+    return jsonError(error);
   }
 }
 
@@ -88,8 +81,6 @@ export async function DELETE(request: Request) {
     await engine.revokeGrant(body.grantId, ctx.principalId, ctx.workspaceId);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const status = message.includes('Unauthorized') ? 401 : 400;
-    return NextResponse.json({ error: message }, { status });
+    return jsonError(error);
   }
 }

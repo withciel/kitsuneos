@@ -23,6 +23,9 @@ const STATUS_BY_CODE: Record<string, number> = {
 /** Map known Kitsune errors to HTTP; hide unexpected internals. */
 export function jsonError(error: unknown): NextResponse {
   if (error instanceof KitsuneError) {
+    if (error.code === 'forbidden' && error.message === 'Unauthorized') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const status = STATUS_BY_CODE[error.code] ?? 400;
     const expose = CLIENT_CODES.has(error.code);
     return NextResponse.json(

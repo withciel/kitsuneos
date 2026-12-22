@@ -5,8 +5,9 @@ function originFromEnv(
   envValue: string | undefined,
   defaultHost: string,
 ): string {
-  if (envValue) {
-    return envValue;
+  const trimmed = envValue?.trim().replace(/\/+$/, '');
+  if (trimmed) {
+    return /^https?:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`;
   }
   return `https://${defaultHost}`;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -145,14 +146,16 @@ export function ShellHeader() {
       </nav>
       <button
         type="button"
+        aria-label="Search"
         className={cn(
-          'ml-auto hidden items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground',
-          'transition-colors hover:bg-accent hover:text-accent-foreground sm:inline-flex',
+          'ml-auto inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground',
+          'transition-colors hover:bg-accent hover:text-accent-foreground',
         )}
         onClick={() => openCommandPalette()}
       >
-        Search
-        <kbd className="rounded border border-border bg-muted/40 px-1 text-[10px]">
+        <Search className="size-4" aria-hidden="true" />
+        <span className="hidden sm:inline">Search</span>
+        <kbd className="hidden rounded border border-border bg-muted/40 px-1 text-[10px] sm:inline">
           ⌘K
         </kbd>
       </button>

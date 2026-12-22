@@ -89,7 +89,10 @@ export function ShareDialog({
     void reload();
   }, [open, reload]);
 
-  async function saveVisibility(next: PageVisibility) {
+  async function saveVisibility(
+    next: PageVisibility,
+    previous: PageVisibility,
+  ) {
     setBusy(true);
     setError('');
     try {
@@ -107,6 +110,7 @@ export function ShareDialog({
         error?: string;
       };
       if (!response.ok) {
+        setVisibility(previous);
         setError(body.error ?? 'Could not update visibility');
         return;
       }
@@ -114,6 +118,9 @@ export function ShareDialog({
         setAccess(body.access);
         setVisibility(body.access.visibility);
       }
+    } catch {
+      setVisibility(previous);
+      setError('Could not update visibility');
     } finally {
       setBusy(false);
     }
@@ -201,9 +208,9 @@ export function ShareDialog({
           <DialogDescription>
             Private (only you), workspace (everyone here), or shared with
             specific people and teams. Actual access is the intersection of your
-            collection grant and this page&apos;s access — someone without
-            either sees the page as if it doesn&apos;t exist, not as a
-            permission error.
+            database grant and this page&apos;s access — someone without either
+            sees the page as if it doesn&apos;t exist, not as a permission
+            error.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -214,8 +221,9 @@ export function ShareDialog({
               disabled={busy}
               onValueChange={(value) => {
                 const next = value as PageVisibility;
+                const previous = visibility;
                 setVisibility(next);
-                void saveVisibility(next);
+                void saveVisibility(next, previous);
               }}
             >
               <SelectTrigger id="page-visibility" className="w-full">

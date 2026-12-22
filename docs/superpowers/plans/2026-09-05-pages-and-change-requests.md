@@ -1,5 +1,7 @@
 # Pages + Change Requests Implementation Plan
 
+> **Historical:** written 2026-09 as a planning record. Some file paths below were renamed, moved or never created; check the repository for current locations.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make KitsuneOS feel like Notion pages + GitHub PRs: every entity opens as a full page; change requests review multi-page (multi-collection) diffs as one PR — without rewriting the relational engine.

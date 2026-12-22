@@ -10,6 +10,7 @@ COPY packages/core/package.json packages/core/
 COPY packages/graphql/package.json packages/graphql/
 COPY packages/mcp/package.json packages/mcp/
 COPY packages/server/package.json packages/server/
+COPY packages/workos/package.json packages/workos/
 COPY packages/provisioning/package.json packages/provisioning/
 COPY packages/ui/package.json packages/ui/
 COPY packages/client/package.json packages/client/
@@ -31,6 +32,7 @@ RUN pnpm --filter @kitsuneos/core build \
  && pnpm --filter @kitsuneos/graphql build \
  && pnpm --filter @kitsuneos/mcp build \
  && pnpm --filter @kitsuneos/server build \
+ && pnpm --filter @kitsuneos/workos build \
  && pnpm --filter @kitsuneos/provisioning build \
  && pnpm --filter @kitsuneos/ui build \
  && pnpm --filter @kitsuneos/app build

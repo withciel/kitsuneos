@@ -113,7 +113,7 @@ export function CreateDatabaseDialog({
               name="databaseName"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="e.g. accounts…"
+              placeholder="e.g. accounts"
               autoComplete="off"
               spellCheck={false}
             />

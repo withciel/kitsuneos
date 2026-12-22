@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { generateClientSource, runCodegen } from '@kitsuneos/codegen';
 import { describe, expect, it } from 'vitest';
 
 const fixturePath = resolve(
-  process.cwd(),
-  '../codegen/fixtures/demo-schema.json',
+  dirname(fileURLToPath(import.meta.url)),
+  '../../codegen/fixtures/demo-schema.json',
 );
 
 describe('collection codegen', () => {

@@ -162,6 +162,13 @@ function decodeCursor(after: string | null | undefined): string | null {
   if (!after) {
     return null;
   }
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      after,
+    )
+  ) {
+    throw new Error('Invalid cursor');
+  }
   return after;
 }
 

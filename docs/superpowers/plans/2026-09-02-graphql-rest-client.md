@@ -14,7 +14,7 @@
 - Same grant enforcement as MCP.
 - GraphQL connections use cursor pagination, not offset.
 - Writes still go through change sets; GraphQL/REST are read-only.
-- `pnpm codegen --check` fails CI on type drift.
+- `pnpm codegen -- --check` fails CI on type drift.
 
 ---
 
@@ -62,7 +62,7 @@ executeGraphql(engine, ctx, source: string, variableValues?: Record<string, unkn
 **Files:**
 - Create: `packages/codegen/` with `src/index.ts` reading `packages/codegen/fixtures/demo-schema.json`
 - Create: `packages/client/` with `src/generated.ts` (emitted) and `src/index.ts` (fetch helpers)
-- Modify: root `package.json` scripts `codegen` / `codegen --check`
+- Modify: root `package.json` scripts `codegen` / `codegen -- --check`
 - Modify: `.github/workflows/ci.yml`
 
 **Interfaces:**
@@ -78,6 +78,6 @@ readRecord<C extends string>(collection: C, id: string): Promise<Record<string, 
 
 - [ ] **Step 1: Fixture schema matches demo CRM collections**
 - [ ] **Step 2: `pnpm codegen` writes `packages/client/src/generated.ts`**
-- [ ] **Step 3: `pnpm codegen --check` exits 1 if the file would change**
+- [ ] **Step 3: `pnpm codegen -- --check` exits 1 if the file would change**
 - [ ] **Step 4: Test that dropping a field in the fixture fails `--check`**
 - [ ] **Step 5: Commit** `feat: collection-derived TypeScript client`

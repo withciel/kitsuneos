@@ -3,15 +3,32 @@ import pg from 'pg';
 import type { DbConfig } from '../types.js';
 import { assertSchemaName, assertUuid } from '../types.js';
 
+const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+function hostnameFromConnectionString(connectionString: string): string {
+  try {
+    return new URL(connectionString).hostname.toLowerCase();
+  } catch {
+    // Unparseable (e.g. unescaped '@' in password): take the host after the last '@'.
+    const rest =
+      connectionString.lastIndexOf('@') >= 0
+        ? connectionString.slice(connectionString.lastIndexOf('@') + 1)
+        : connectionString.replace(/^[a-z+]+:\/\//i, '');
+    const match = /^(\[[^\]]*\]|[^/:?#]+)/.exec(rest);
+    return (match?.[1] ?? '').toLowerCase();
+  }
+}
+
 function poolConfig(connectionString: string, max: number) {
-  const local =
-    connectionString.includes('localhost') ||
-    connectionString.includes('127.0.0.1');
+  const local = LOCAL_HOSTNAMES.has(
+    hostnameFromConnectionString(connectionString),
+  );
   // Strip sslmode from URL — pg maps require→verify-full and breaks on RDS CA chains.
   const url = connectionString.split('?')[0] ?? connectionString;
   return {
     connectionString: url,
     max,
+    connectionTimeoutMillis: 10_000,
     // Managed Postgres (RDS) requires TLS; CA pinning can wait until we ship the RDS bundle.
     ...(local ? {} : { ssl: { rejectUnauthorized: false } }),
   };

@@ -4,6 +4,7 @@ import type { WorkspaceRole } from '@kitsuneos/core';
 import { invitePersonViaWorkOS } from '@kitsuneos/provisioning';
 import { NextResponse } from 'next/server';
 import { engine } from '@/lib/engine';
+import { jsonError } from '@/lib/http-error';
 import {
   requireWorkspace,
   requireWorkspaceAdmin,
@@ -23,14 +24,7 @@ export async function GET() {
       workosManaged: Boolean(workosOrganizationId),
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const status = message.includes('Unauthorized')
-      ? 401
-      : message.includes('Only workspace owners and admins') ||
-          message.includes('forbidden')
-        ? 403
-        : 400;
-    return NextResponse.json({ error: message }, { status });
+    return jsonError(error);
   }
 }
 
@@ -56,13 +50,6 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(result);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const status = message.includes('Unauthorized')
-      ? 401
-      : message.includes('Only workspace owners and admins') ||
-          message.includes('forbidden')
-        ? 403
-        : 400;
-    return NextResponse.json({ error: message }, { status });
+    return jsonError(error);
   }
 }

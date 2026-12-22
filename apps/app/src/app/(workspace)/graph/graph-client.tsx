@@ -108,7 +108,7 @@ export default function GraphPage({
         <p className="text-xs text-muted-foreground">
           {loading
             ? 'Loading graph…'
-            : `${nodes.length} pages · ${edges.length} links`}
+            : `${nodes.length} pages · ${edges.length} links. Without a focused page this shows a sample: up to 20 pages from each of the first 8 databases.`}
         </p>
       </div>
     </div>
