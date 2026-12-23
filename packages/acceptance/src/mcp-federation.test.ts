@@ -6,6 +6,7 @@ import {
   type Fixture,
   getEngine,
   issueApiKey,
+  makeWorkspaceAdmin,
 } from './fixtures.js';
 
 async function callTool(
@@ -37,6 +38,7 @@ describe('MCP principal identity tools (R16)', () => {
   beforeAll(async () => {
     engine = await getEngine();
     fixture = await createStandardFixture(engine);
+    await makeWorkspaceAdmin(engine, fixture);
     adminKey = (await issueApiKey(engine, fixture.adminId)).plaintext;
     readerKey = (await issueApiKey(engine, fixture.readerId)).plaintext;
     httpServer = createHttpMcpServer(engine);

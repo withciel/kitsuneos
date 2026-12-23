@@ -5,6 +5,7 @@ import {
   createStandardFixture,
   type Fixture,
   getEngine,
+  makeWorkspaceAdmin,
   seedAccount,
   seedOpportunity,
 } from './fixtures.js';
@@ -20,6 +21,7 @@ describe('semantic search + reference graph (R9)', () => {
   it('boots a fixture with prose and indexes embeddings', async () => {
     engine = await getEngine();
     fixture = await createStandardFixture(engine);
+    await makeWorkspaceAdmin(engine, fixture);
     const accountId = await seedAccount(engine, fixture, {
       name: 'Acme',
       industry: 'technology',

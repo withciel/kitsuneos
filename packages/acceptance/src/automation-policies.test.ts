@@ -4,6 +4,7 @@ import {
   createStandardFixture,
   type Fixture,
   getEngine,
+  makeWorkspaceAdmin,
   seedAccount,
 } from './fixtures.js';
 
@@ -14,6 +15,7 @@ describe('R11 change-set automation policies', () => {
   beforeAll(async () => {
     engine = await getEngine();
     fixture = await createStandardFixture(engine);
+    await makeWorkspaceAdmin(engine, fixture);
   });
 
   it('auto-applies when confidence and field allowlist match', async () => {

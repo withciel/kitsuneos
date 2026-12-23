@@ -12,6 +12,7 @@ import {
   getEngine,
   getRecordRevision,
   getRevisionCount,
+  makeWorkspaceAdmin,
   seedAccount,
   seedOpportunity,
 } from './fixtures.js';
@@ -30,6 +31,7 @@ describe('KitsuneOS Acceptance Suite', () => {
   beforeAll(async () => {
     engine = await getEngine();
     fixture = await createStandardFixture(engine);
+    await makeWorkspaceAdmin(engine, fixture);
   });
 
   it('0. The runtime connects as a non-superuser without BYPASSRLS and every generated table forces RLS', async () => {

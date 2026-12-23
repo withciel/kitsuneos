@@ -6,6 +6,7 @@ import {
   type Fixture,
   getEngine,
   issueApiKey,
+  makeWorkspaceAdmin,
   seedAccount,
 } from './fixtures.js';
 
@@ -38,6 +39,7 @@ describe('MCP branch tools (R15)', () => {
   beforeAll(async () => {
     engine = await getEngine();
     fixture = await createStandardFixture(engine);
+    await makeWorkspaceAdmin(engine, fixture);
     adminKey = (await issueApiKey(engine, fixture.adminId)).plaintext;
     readerKey = (await issueApiKey(engine, fixture.readerId)).plaintext;
     httpServer = createHttpMcpServer(engine);

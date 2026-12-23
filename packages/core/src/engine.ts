@@ -358,10 +358,7 @@ export class KitsuneEngine {
     parentWorkspaceId: string;
     branchName: string;
   }> {
-    const admin = await this.hasAdminOnAnyCollection(
-      sourceWorkspaceId,
-      actorId,
-    );
+    const admin = await this.isWorkspaceAdmin(sourceWorkspaceId, actorId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -611,7 +608,7 @@ export class KitsuneEngine {
       branchedAt: string;
     }>
   > {
-    const admin = await this.hasAdminOnAnyCollection(workspaceId, principalId);
+    const admin = await this.isWorkspaceAdmin(workspaceId, principalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -745,7 +742,7 @@ export class KitsuneEngine {
       externalSubject: string;
     },
   ): Promise<void> {
-    const admin = await this.hasAdminOnAnyCollection(workspaceId, actorId);
+    const admin = await this.isWorkspaceAdmin(workspaceId, actorId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -4048,7 +4045,7 @@ export class KitsuneEngine {
     workspaceId: string,
     principalId: string,
   ): Promise<SweepRevisionsResult> {
-    const admin = await this.hasAdminOnAnyCollection(workspaceId, principalId);
+    const admin = await this.isWorkspaceAdmin(workspaceId, principalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -4074,7 +4071,7 @@ export class KitsuneEngine {
   ): Promise<RevisionSummary[]> {
     const limit = Math.min(Math.max(opts.limit, 1), 200);
     if (opts.authorId !== callerId) {
-      const admin = await this.hasAdminOnAnyCollection(workspaceId, callerId);
+      const admin = await this.isWorkspaceAdmin(workspaceId, callerId);
       if (!admin) {
         throw new KitsuneError('Not found', 'not_found');
       }
@@ -4152,7 +4149,7 @@ export class KitsuneEngine {
     principalId: string,
     opts: AuditQuery,
   ): Promise<AuditRow[]> {
-    const admin = await this.hasAdminOnAnyCollection(workspaceId, principalId);
+    const admin = await this.isWorkspaceAdmin(workspaceId, principalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -4229,7 +4226,7 @@ export class KitsuneEngine {
       revokedAt: string | null;
     }>
   > {
-    const admin = await this.hasAdminOnAnyCollection(workspaceId, callerId);
+    const admin = await this.isWorkspaceAdmin(workspaceId, callerId);
     const params: unknown[] = [workspaceId];
     let principalFilter = '';
     if (!admin) {
@@ -4310,29 +4307,15 @@ export class KitsuneEngine {
     }));
   }
 
-  private async hasAdminOnAnyCollection(
-    workspaceId: string,
-    principalId: string,
-  ): Promise<boolean> {
-    const row = await this.ownerPool.query(
-      `SELECT 1 FROM kitsune.grants
-        WHERE workspace_id = $1 AND principal_id = $2
-          AND revoked_at IS NULL AND capability = 'admin'
-        LIMIT 1`,
-      [workspaceId, principalId],
-    );
-    return row.rows.length > 0;
-  }
-
   /**
    * Workspace owner/admin, from kitsune.workspace_memberships.role. Collection
    * admin grants do not count: anyone could otherwise mint one by defining a
    * collection.
    */
-  private async requireWorkspaceAdminRole(
+  private async isWorkspaceAdmin(
     workspaceId: string,
     principalId: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const row = await this.ownerPool.query<{ role: WorkspaceRole }>(
       `SELECT m.role
          FROM kitsune.workspace_memberships m
@@ -4342,7 +4325,14 @@ export class KitsuneEngine {
       [workspaceId, principalId],
     );
     const role = row.rows[0]?.role;
-    if (role !== 'owner' && role !== 'admin') {
+    return role === 'owner' || role === 'admin';
+  }
+
+  private async requireWorkspaceAdminRole(
+    workspaceId: string,
+    principalId: string,
+  ): Promise<void> {
+    if (!(await this.isWorkspaceAdmin(workspaceId, principalId))) {
       throw new KitsuneError(
         'Defining a collection requires a workspace owner or admin',
         'forbidden',
@@ -4563,7 +4553,7 @@ export class KitsuneEngine {
       enabled?: boolean;
     },
   ): Promise<string> {
-    const admin = await this.hasAdminOnAnyCollection(workspaceId, principalId);
+    const admin = await this.isWorkspaceAdmin(workspaceId, principalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -4622,7 +4612,7 @@ export class KitsuneEngine {
       config: AutoApplyPolicyConfig | MinApprovalsPolicyConfig;
     }>
   > {
-    const admin = await this.hasAdminOnAnyCollection(workspaceId, principalId);
+    const admin = await this.isWorkspaceAdmin(workspaceId, principalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -4647,7 +4637,7 @@ export class KitsuneEngine {
     principalId: string,
     name: string,
   ): Promise<void> {
-    const admin = await this.hasAdminOnAnyCollection(workspaceId, principalId);
+    const admin = await this.isWorkspaceAdmin(workspaceId, principalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -4774,7 +4764,7 @@ export class KitsuneEngine {
     principalId: string,
     input: { url: string; events?: string[] },
   ): Promise<{ id: string; secret: string }> {
-    const admin = await this.hasAdminOnAnyCollection(workspaceId, principalId);
+    const admin = await this.isWorkspaceAdmin(workspaceId, principalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -4812,7 +4802,7 @@ export class KitsuneEngine {
       createdAt: string;
     }>
   > {
-    const admin = await this.hasAdminOnAnyCollection(workspaceId, principalId);
+    const admin = await this.isWorkspaceAdmin(workspaceId, principalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -4833,7 +4823,7 @@ export class KitsuneEngine {
     principalId: string,
     endpointId: string,
   ): Promise<void> {
-    const admin = await this.hasAdminOnAnyCollection(workspaceId, principalId);
+    const admin = await this.isWorkspaceAdmin(workspaceId, principalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -4868,7 +4858,7 @@ export class KitsuneEngine {
       createdAt?: string;
     }>
   > {
-    const admin = await this.hasAdminOnAnyCollection(workspaceId, principalId);
+    const admin = await this.isWorkspaceAdmin(workspaceId, principalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -5474,10 +5464,7 @@ export class KitsuneEngine {
     actorPrincipalId: string,
     name: string,
   ): Promise<TeamSummary> {
-    const admin = await this.hasAdminOnAnyCollection(
-      workspaceId,
-      actorPrincipalId,
-    );
+    const admin = await this.isWorkspaceAdmin(workspaceId, actorPrincipalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -5510,10 +5497,7 @@ export class KitsuneEngine {
     actorPrincipalId: string,
     input: { teamId: string; principalId: string },
   ): Promise<void> {
-    const admin = await this.hasAdminOnAnyCollection(
-      workspaceId,
-      actorPrincipalId,
-    );
+    const admin = await this.isWorkspaceAdmin(workspaceId, actorPrincipalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }
@@ -5529,10 +5513,7 @@ export class KitsuneEngine {
     actorPrincipalId: string,
     input: { teamId: string; principalId: string },
   ): Promise<void> {
-    const admin = await this.hasAdminOnAnyCollection(
-      workspaceId,
-      actorPrincipalId,
-    );
+    const admin = await this.isWorkspaceAdmin(workspaceId, actorPrincipalId);
     if (!admin) {
       throw new KitsuneError('Not found', 'not_found');
     }

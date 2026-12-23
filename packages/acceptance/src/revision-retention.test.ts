@@ -5,6 +5,7 @@ import {
   type Fixture,
   getEngine,
   getRevisionCount,
+  makeWorkspaceAdmin,
   seedAccount,
 } from './fixtures.js';
 
@@ -50,6 +51,7 @@ describe('Revision retention sweeper', () => {
   beforeAll(async () => {
     engine = await getEngine();
     fixture = await createStandardFixture(engine);
+    await makeWorkspaceAdmin(engine, fixture);
   });
 
   it('deletes __rev rows older than revision_retention_days; null means forever', async () => {

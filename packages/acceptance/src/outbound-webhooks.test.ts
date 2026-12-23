@@ -6,6 +6,7 @@ import {
   createStandardFixture,
   type Fixture,
   getEngine,
+  makeWorkspaceAdmin,
   seedAccount,
 } from './fixtures.js';
 
@@ -49,6 +50,7 @@ describe('R12 outbound webhooks', () => {
   beforeAll(async () => {
     engine = await getEngine();
     fixture = await createStandardFixture(engine);
+    await makeWorkspaceAdmin(engine, fixture);
     received = [];
     const listening = await listen((req, body) => {
       received.push({ headers: { ...req.headers }, body });

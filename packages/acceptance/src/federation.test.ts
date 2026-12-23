@@ -1,6 +1,11 @@
 import type { KitsuneEngine } from '@kitsuneos/core';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createStandardFixture, type Fixture, getEngine } from './fixtures.js';
+import {
+  createStandardFixture,
+  type Fixture,
+  getEngine,
+  makeWorkspaceAdmin,
+} from './fixtures.js';
 
 describe('R16 cross-workspace principal identity', () => {
   let engine: KitsuneEngine;
@@ -9,6 +14,7 @@ describe('R16 cross-workspace principal identity', () => {
   beforeAll(async () => {
     engine = await getEngine();
     fixture = await createStandardFixture(engine);
+    await makeWorkspaceAdmin(engine, fixture);
   });
 
   it('links and resolves the same subject across workspaces', async () => {
@@ -19,6 +25,7 @@ describe('R16 cross-workspace principal identity', () => {
     });
 
     const other = await createStandardFixture(engine);
+    await makeWorkspaceAdmin(engine, other);
     await engine.linkPrincipalIdentity(other.workspaceId, other.adminId, {
       principalId: other.adminId,
       externalIssuer: 'workos',

@@ -336,6 +336,28 @@ export async function getRecordRevision(
   return Number(result.rows[0]._revision);
 }
 
+/**
+ * Collection admin grants do not imply workspace admin. Suites that exercise
+ * workspace-level operations (webhooks, branches, audit, teams, ...) as
+ * fixture.adminId call this to give it the workspace 'admin' membership role.
+ */
+export async function makeWorkspaceAdmin(
+  engine: KitsuneEngine,
+  fixture: Pick<Fixture, 'workspaceId' | 'adminId'>,
+): Promise<void> {
+  await engine.ownerPool.query(
+    `INSERT INTO kitsune.workspace_memberships
+       (id, workspace_id, principal_id, user_id, email, role)
+     VALUES ($1, $2, $3, NULL, $4, 'admin')`,
+    [
+      uuidv4(),
+      fixture.workspaceId,
+      fixture.adminId,
+      `${uuidv4()}@example.test`,
+    ],
+  );
+}
+
 export async function issueApiKey(
   engine: KitsuneEngine,
   principalId: string,

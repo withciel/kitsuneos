@@ -4,6 +4,7 @@ import {
   createStandardFixture,
   type Fixture,
   getEngine,
+  makeWorkspaceAdmin,
   seedAccount,
   seedOpportunity,
 } from './fixtures.js';
@@ -16,6 +17,7 @@ describe('Console API surfaces (engine-backed)', () => {
   beforeAll(async () => {
     engine = await getEngine();
     fixture = await createStandardFixture(engine);
+    await makeWorkspaceAdmin(engine, fixture);
     const accountId = await seedAccount(engine, fixture, { name: 'ConsoleCo' });
     oppId = await seedOpportunity(engine, fixture, {
       account_id: accountId,

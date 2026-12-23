@@ -4,6 +4,7 @@ import {
   createStandardFixture,
   type Fixture,
   getEngine,
+  makeWorkspaceAdmin,
   seedAccount,
 } from './fixtures.js';
 
@@ -14,6 +15,7 @@ describe('R15 schema-level workspace branching', () => {
   beforeAll(async () => {
     engine = await getEngine();
     fixture = await createStandardFixture(engine);
+    await makeWorkspaceAdmin(engine, fixture);
   });
 
   it('copies schema and data into an isolated branch workspace', async () => {
