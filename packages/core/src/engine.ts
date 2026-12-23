@@ -217,6 +217,26 @@ export interface ApplyFaultInjection {
   afterOpIndex?: number;
 }
 
+/**
+ * Internal escape hatches for reviewChangeSet / applyChangeSet. Never expose
+ * these to MCP, REST or GraphQL callers: a reviewer normally may not be the
+ * change set's author and must hold write or admin on every touched collection.
+ */
+export interface ChangeSetReviewOptions {
+  /**
+   * Set only by maybeAutoApplyChangeSet after an enabled auto_apply policy
+   * (configured by an admin) matched the change set. Skips the self-review
+   * and reviewer-capability checks, because the policy is the approval.
+   */
+  automationAutoApply?: boolean;
+  /**
+   * Set only by internal write-capable edit paths (ingest upsert, console
+   * field edit) that propose and approve their own update. Skips only the
+   * self-review check; the reviewer must still hold write on every collection.
+   */
+  allowSelfApproval?: boolean;
+}
+
 export interface EngineOptions {
   config?: DbConfig;
   applyFaultInjection?: ApplyFaultInjection | null;
@@ -832,10 +852,20 @@ export class KitsuneEngine {
     });
   }
 
+  /**
+   * Create a collection. Pass options.actorId whenever a principal (MCP key,
+   * REST/console session) asks for it: the actor must be a workspace owner or
+   * admin in kitsune.workspace_memberships. Omit it only for trusted system
+   * paths (provisioning, branch cloning, operator CLI with owner DB access).
+   */
   async defineCollection(
     workspaceId: string,
     definition: CollectionDefinition,
+    options?: { actorId?: string },
   ): Promise<string> {
+    if (options?.actorId !== undefined) {
+      await this.requireWorkspaceAdminRole(workspaceId, options.actorId);
+    }
     await assertWriteEntitlement(this.ownerPool, workspaceId);
     await assertPlanLimit(this.ownerPool, {
       workspaceId,
@@ -1822,11 +1852,13 @@ export class KitsuneEngine {
                     opId,
                     status: 'approved' as const,
                   })),
+                  { allowSelfApproval: true },
                 );
                 await this.applyChangeSet(
                   workspaceId,
                   principalId,
                   proposed.changeSetId,
+                  { allowSelfApproval: true },
                 );
                 result.written.push(record.id);
               } else {
@@ -2723,28 +2755,68 @@ export class KitsuneEngine {
     reviewerId: string,
     changeSetId: string,
     decisions: ReviewDecision[],
+    options?: ChangeSetReviewOptions,
   ): Promise<void> {
     const schemaName = schemaNameForWorkspace(workspaceId);
     const client = await this.appPool.connect();
     try {
       await client.query('BEGIN');
       await setSessionContext(client, { schemaName, principalId: reviewerId });
+      const changeSet = await queryOne<{
+        author_id: string;
+        status: string;
+        expires_at: Date;
+      }>(
+        client,
+        `SELECT author_id, status, expires_at FROM kitsune.change_sets
+          WHERE id = $1 AND workspace_id = $2
+          FOR UPDATE`,
+        [changeSetId, workspaceId],
+      );
+      if (!changeSet) {
+        throw new KitsuneError('Not found', 'not_found');
+      }
+      await this.assertChangeSetReviewer(
+        client,
+        workspaceId,
+        reviewerId,
+        changeSetId,
+        changeSet.author_id,
+        options,
+      );
+      if (
+        changeSet.status === 'expired' ||
+        new Date(changeSet.expires_at) < new Date()
+      ) {
+        throw new KitsuneError('Change set expired', 'expired');
+      }
+      if (changeSet.status !== 'open' && changeSet.status !== 'blocked') {
+        throw new KitsuneError(
+          `Change set status is ${changeSet.status}`,
+          'blocked',
+        );
+      }
       for (const decision of decisions) {
         await client.query(
           `UPDATE kitsune.change_ops
            SET status = $1, review_comment = $2
-           WHERE id = $3 AND change_set_id = $4`,
+           WHERE id = $3 AND change_set_id = $4
+             AND change_set_id IN (
+               SELECT id FROM kitsune.change_sets WHERE workspace_id = $5
+             )`,
           [
             decision.status,
             decision.comment ?? null,
             decision.opId,
             changeSetId,
+            workspaceId,
           ],
         );
       }
       await client.query(
-        `UPDATE kitsune.change_sets SET decided_by = $1 WHERE id = $2`,
-        [reviewerId, changeSetId],
+        `UPDATE kitsune.change_sets SET decided_by = $1
+          WHERE id = $2 AND workspace_id = $3`,
+        [reviewerId, changeSetId, workspaceId],
       );
       const allApproved = decisions.every((d) => d.status === 'approved');
       if (allApproved && decisions.length > 0) {
@@ -2758,8 +2830,8 @@ export class KitsuneEngine {
                     ) AS x
                 )
               )
-            WHERE id = $2`,
-          [reviewerId, changeSetId],
+            WHERE id = $2 AND workspace_id = $3`,
+          [reviewerId, changeSetId, workspaceId],
         );
       }
       await writeAuditInTxn(client, {
@@ -2829,6 +2901,7 @@ export class KitsuneEngine {
     workspaceId: string,
     reviewerId: string,
     changeSetId: string,
+    options?: ChangeSetReviewOptions,
   ): Promise<{ status: string; conflicts?: string[] }> {
     await assertWriteEntitlement(this.ownerPool, workspaceId);
     const schemaName = schemaNameForWorkspace(workspaceId);
@@ -2849,13 +2922,22 @@ export class KitsuneEngine {
       if (!changeSet) {
         throw new KitsuneError('Not found', 'not_found');
       }
+      await this.assertChangeSetReviewer(
+        metaClient,
+        workspaceId,
+        reviewerId,
+        changeSetId,
+        changeSet.author_id,
+        options,
+      );
       if (
         changeSet.status === 'expired' ||
         new Date(changeSet.expires_at) < new Date()
       ) {
         await metaClient.query(
-          `UPDATE kitsune.change_sets SET status = 'expired' WHERE id = $1`,
-          [changeSetId],
+          `UPDATE kitsune.change_sets SET status = 'expired'
+            WHERE id = $1 AND workspace_id = $2`,
+          [changeSetId, workspaceId],
         );
         throw new KitsuneError('Change set expired', 'expired');
       }
@@ -2871,9 +2953,10 @@ export class KitsuneEngine {
         `SELECT o.*, c.name AS collection_name, c.table_name
          FROM kitsune.change_ops o
          JOIN kitsune.collections c ON c.id = o.collection_id
-         WHERE o.change_set_id = $1
+         JOIN kitsune.change_sets cs ON cs.id = o.change_set_id
+         WHERE o.change_set_id = $1 AND cs.workspace_id = $2
          ORDER BY o.seq`,
-        [changeSetId],
+        [changeSetId, workspaceId],
       );
 
       const undecided = ops.filter((o) => o.status === 'proposed');
@@ -3072,7 +3155,12 @@ export class KitsuneEngine {
 
       if (conflicts.length > 0) {
         await client.query('ROLLBACK');
-        await this.persistBlockedChangeSet(changeSetId, conflicts, approvedOps);
+        await this.persistBlockedChangeSet(
+          workspaceId,
+          changeSetId,
+          conflicts,
+          approvedOps,
+        );
         // Release before writeAudit — nested appPool.connect while holding the
         // apply client deadlocks when concurrent applies fill the pool (max 20).
         releaseApplyClient();
@@ -3216,8 +3304,8 @@ export class KitsuneEngine {
       }
 
       await client.query(
-        `UPDATE kitsune.change_sets SET status = 'applied', decided_at = now(), decided_by = $1 WHERE id = $2`,
-        [reviewerId, changeSetId],
+        `UPDATE kitsune.change_sets SET status = 'applied', decided_at = now(), decided_by = $1 WHERE id = $2 AND workspace_id = $3`,
+        [reviewerId, changeSetId, workspaceId],
       );
       await writeAuditInTxn(client, {
         workspaceId,
@@ -4237,6 +4325,78 @@ export class KitsuneEngine {
   }
 
   /**
+   * Workspace owner/admin, from kitsune.workspace_memberships.role. Collection
+   * admin grants do not count: anyone could otherwise mint one by defining a
+   * collection.
+   */
+  private async requireWorkspaceAdminRole(
+    workspaceId: string,
+    principalId: string,
+  ): Promise<void> {
+    const row = await this.ownerPool.query<{ role: WorkspaceRole }>(
+      `SELECT m.role
+         FROM kitsune.workspace_memberships m
+         JOIN kitsune.principals p ON p.id = m.principal_id
+        WHERE m.workspace_id = $1 AND m.principal_id = $2
+          AND p.workspace_id = $1 AND p.disabled_at IS NULL`,
+      [workspaceId, principalId],
+    );
+    const role = row.rows[0]?.role;
+    if (role !== 'owner' && role !== 'admin') {
+      throw new KitsuneError(
+        'Defining a collection requires a workspace owner or admin',
+        'forbidden',
+      );
+    }
+  }
+
+  /**
+   * B-1: the reviewer of a change set may not be its author and must hold
+   * write or admin on every collection its operations touch. Runs on the
+   * caller's transaction client after the change set row was loaded with a
+   * workspace_id predicate.
+   */
+  private async assertChangeSetReviewer(
+    client: PoolClient,
+    workspaceId: string,
+    reviewerId: string,
+    changeSetId: string,
+    authorId: string,
+    options?: ChangeSetReviewOptions,
+  ): Promise<void> {
+    if (options?.automationAutoApply === true) {
+      return;
+    }
+    if (reviewerId === authorId && options?.allowSelfApproval !== true) {
+      throw new KitsuneError(
+        'A change set cannot be reviewed or applied by its author',
+        'forbidden',
+      );
+    }
+    const collections = await queryRows<{ collection_id: string }>(
+      client,
+      `SELECT DISTINCT o.collection_id
+         FROM kitsune.change_ops o
+         JOIN kitsune.change_sets cs ON cs.id = o.change_set_id
+        WHERE o.change_set_id = $1 AND cs.workspace_id = $2`,
+      [changeSetId, workspaceId],
+    );
+    for (const { collection_id } of collections) {
+      const grant = await loadResolvedGrant(client, reviewerId, collection_id);
+      if (
+        !grant ||
+        CAPABILITY_ORDER.indexOf(grant.capability) <
+          CAPABILITY_ORDER.indexOf('write')
+      ) {
+        throw new KitsuneError(
+          'Reviewing a change set requires write on every collection it touches',
+          'forbidden',
+        );
+      }
+    }
+  }
+
+  /**
    * Configure or clear a rollup on an existing number field. Admin-only.
    * Rollup fields are platform-maintained and reject direct/proposed writes.
    */
@@ -4559,8 +4719,11 @@ export class KitsuneEngine {
           opId,
           status: 'approved' as const,
         })),
+        { automationAutoApply: true },
       );
-      await this.applyChangeSet(workspaceId, authorId, changeSetId);
+      await this.applyChangeSet(workspaceId, authorId, changeSetId, {
+        automationAutoApply: true,
+      });
     } catch (error) {
       console.error('Auto-apply failed for change set', changeSetId, error);
     }
@@ -4592,9 +4755,11 @@ export class KitsuneEngine {
     );
     const row = await client.query<{
       approval_principal_ids: string[] | null;
-    }>(`SELECT approval_principal_ids FROM kitsune.change_sets WHERE id = $1`, [
-      changeSetId,
-    ]);
+    }>(
+      `SELECT approval_principal_ids FROM kitsune.change_sets
+        WHERE id = $1 AND workspace_id = $2`,
+      [changeSetId, workspaceId],
+    );
     const approvals = row.rows[0]?.approval_principal_ids ?? [];
     if (approvals.length < required) {
       throw new KitsuneError(
@@ -5217,18 +5382,19 @@ export class KitsuneEngine {
   }
 
   private async markChangeSetStatus(
-    _workspaceId: string,
+    workspaceId: string,
     reviewerId: string,
     changeSetId: string,
     status: string,
   ): Promise<void> {
     await this.ownerPool.query(
-      `UPDATE kitsune.change_sets SET status = $1, decided_at = now(), decided_by = $2 WHERE id = $3`,
-      [status, reviewerId, changeSetId],
+      `UPDATE kitsune.change_sets SET status = $1, decided_at = now(), decided_by = $2 WHERE id = $3 AND workspace_id = $4`,
+      [status, reviewerId, changeSetId, workspaceId],
     );
   }
 
   private async persistBlockedChangeSet(
+    workspaceId: string,
     changeSetId: string,
     conflicts: string[],
     ops: Array<{ id: string; field_name: string | null }>,
@@ -5243,14 +5409,19 @@ export class KitsuneEngine {
                   SELECT COALESCE(array_agg(DISTINCT f), '{}')
                     FROM unnest(conflicted_fields || $3::text[]) AS f
                 )
-          WHERE id = $1`,
-        [changeSetId, distinctConflicts.length, distinctConflicts],
+          WHERE id = $1 AND workspace_id = $4`,
+        [changeSetId, distinctConflicts.length, distinctConflicts, workspaceId],
       );
       for (const op of ops) {
         if (op.field_name && conflicts.includes(op.field_name)) {
           await client.query(
-            `UPDATE kitsune.change_ops SET status = 'conflicted' WHERE id = $1`,
-            [op.id],
+            `UPDATE kitsune.change_ops SET status = 'conflicted'
+              WHERE id = $1
+                AND change_set_id IN (
+                  SELECT id FROM kitsune.change_sets
+                   WHERE id = $2 AND workspace_id = $3
+                )`,
+            [op.id, changeSetId, workspaceId],
           );
         }
       }

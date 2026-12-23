@@ -80,9 +80,10 @@ describe('R11 change-set automation policies', () => {
       industry: 'software',
     });
 
+    // Proposed by the agent: the author's own approval must not count.
     const proposed = await engine.proposeChangeSet(
       fixture.workspaceId,
-      fixture.adminId,
+      fixture.agentId,
       {
         operations: [
           {

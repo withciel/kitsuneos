@@ -22,12 +22,16 @@ export async function POST(request: Request) {
     };
     validateCollectionDefinition(body);
     const scope = body.scope === 'personal' ? 'personal' : 'workspace';
-    const collectionId = await engine.defineCollection(ctx.workspaceId, {
-      ...body,
-      scope,
-      ownerPrincipalId:
-        scope === 'personal' ? ctx.principalId : body.ownerPrincipalId,
-    });
+    const collectionId = await engine.defineCollection(
+      ctx.workspaceId,
+      {
+        ...body,
+        scope,
+        ownerPrincipalId:
+          scope === 'personal' ? ctx.principalId : body.ownerPrincipalId,
+      },
+      { actorId: ctx.principalId },
+    );
     // Creator must see the collection — defineCollection only creates DDL/metadata.
     await engine.createGrant(
       ctx.workspaceId,

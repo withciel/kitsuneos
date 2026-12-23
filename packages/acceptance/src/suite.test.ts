@@ -844,14 +844,15 @@ describe('KitsuneOS Acceptance Suite', () => {
       },
     );
     await engine.expireChangeSet(cs.changeSetId);
-    for (const opId of cs.operationIds) {
-      await engine.reviewChangeSet(
+    // Review of a change set that is no longer open is refused as well.
+    await expect(
+      engine.reviewChangeSet(
         fixture.workspaceId,
         fixture.reviewerId,
         cs.changeSetId,
-        [{ opId, status: 'approved' }],
-      );
-    }
+        cs.operationIds.map((opId) => ({ opId, status: 'approved' as const })),
+      ),
+    ).rejects.toMatchObject({ code: 'expired' });
     await expect(
       engine.applyChangeSet(
         fixture.workspaceId,

@@ -89,16 +89,20 @@ export async function PATCH(
       opId,
       status: 'approved' as const,
     }));
+    // Self-approval of the caller's own edit; reviewChangeSet still requires
+    // the caller to hold write on the collection.
     await engine.reviewChangeSet(
       ctx.workspaceId,
       ctx.principalId,
       proposed.changeSetId,
       decisions,
+      { allowSelfApproval: true },
     );
     const applied = await engine.applyChangeSet(
       ctx.workspaceId,
       ctx.principalId,
       proposed.changeSetId,
+      { allowSelfApproval: true },
     );
 
     return NextResponse.json({

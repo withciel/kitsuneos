@@ -113,13 +113,17 @@ export function createMcpHandlers(
       const exists = schema.collections.some((c) => c.name === collection);
       if (!exists) {
         try {
-          await engine.defineCollection(ctx.workspaceId, {
-            name: collection,
-            fields: [
-              { name: 'title', type: 'text', nullable: false },
-              { name: 'body', type: 'prose' },
-            ],
-          });
+          await engine.defineCollection(
+            ctx.workspaceId,
+            {
+              name: collection,
+              fields: [
+                { name: 'title', type: 'text', nullable: false },
+                { name: 'body', type: 'prose' },
+              ],
+            },
+            { actorId: ctx.principalId },
+          );
         } catch (error) {
           return {
             error:
@@ -322,7 +326,13 @@ export function createMcpHandlers(
 
     async define_collection(args: CollectionDefinition) {
       const ctx = getContext();
-      const collectionId = await engine.defineCollection(ctx.workspaceId, args);
+      const collectionId = await engine.defineCollection(
+        ctx.workspaceId,
+        args,
+        {
+          actorId: ctx.principalId,
+        },
+      );
       await engine.createGrant(
         ctx.workspaceId,
         ctx.principalId,
